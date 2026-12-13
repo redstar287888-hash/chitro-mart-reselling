@@ -3,7 +3,7 @@ window.APP_CONFIG = {
   SHORT_NAME: "Chitro Mart",
   TAGLINE: "Buy at Wholesale Price • Sell at Your Profit • Grow Together",
   WHATSAPP_NUMBER: "8801767068529", // আপনার আসল WhatsApp নম্বর দিন (880 সহ)
-  SUPPORT_EMAIL: "support@chitromartreselling.com",
+  SUPPORT_EMAIL: "redstar287888@gmail.com",
   DELIVERY_DHAKA: 70,
   DELIVERY_OUTSIDE: 130,
   CURRENCY: "৳",

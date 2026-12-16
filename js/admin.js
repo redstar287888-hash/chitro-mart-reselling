@@ -991,6 +991,40 @@
       window.showToast(`${ids.length}টি প্রোডাক্ট ডিলিট হয়েছে!`);
       renderProducts(); renderOverview();
     });
+    document.getElementById("bulk-commission-update-btn")?.addEventListener("click", async () => {
+      const ids = Array.from(selectedProductIds).map(Number);
+      const newComm = Number(document.getElementById("bulk-commission-val").value);
+      
+      if (ids.length === 0) { 
+        window.showToast("প্রোডাক্ট সিলেক্ট করুন!", "error"); 
+        return; 
+      }
+      
+      if (isNaN(newComm)) {
+        window.showToast("সঠিক কমিশন অ্যামাউন্ট লিখুন!", "error");
+        return;
+      }
+
+      const sb = getSupabase();
+      if (sb) {
+        const { error } = await sb.from("products").update({ commission: newComm }).in("id", ids);
+        if (error) { 
+          window.showToast("আপডেট করতে সমস্যা হয়েছে: " + error.message, "error"); 
+          return; 
+        }
+      }
+      
+      products.forEach((p) => { 
+        if (selectedProductIds.has(String(p.id))) {
+          p.commission = newComm;
+        } 
+      });
+      
+      selectedProductIds.clear();
+      window.showToast(`${ids.length}টি প্রোডাক্টের কমিশন ৳${newComm} সেট হয়েছে!`);
+      
+      renderProducts(); 
+    });
 
     ["prod-supplier-price", "prod-reseller-price", "prod-suggested-price", "prod-commission"].forEach((id) => {
       document.getElementById(id)?.addEventListener("input", updateModalProfitDetector);

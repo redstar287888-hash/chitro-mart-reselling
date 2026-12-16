@@ -109,7 +109,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-xl sm:text-2xl font-black text-white">Executive Business Overview</h1>
-            <p class="text-xs text-slate-400">রিসেলিং প্ল্যাটফর্মের লাইভ সার্বিক অবস্থা</p>
+            <p class="text-xs text-slate-400">আপনার নিট লাভ, রিসেলার ওয়ালেট এবং অর্ডারের লাইভ অবস্থা</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="window.switchTab('sync')" class="px-4 py-2 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs font-bold text-emerald-300 cursor-pointer">⚡ API Sync</button>
@@ -118,12 +118,18 @@
         </div>
 
         <div id="overview-pending-verify-alert" class="hidden rounded-2xl p-4 bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+        <div id="overview-pending-payout-alert" class="hidden rounded-2xl p-4 bg-emerald-950/40 border border-emerald-400/40 text-emerald-200 text-xs flex flex-wrap items-center justify-between gap-2"></div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div class="glass-panel rounded-2xl p-4">
             <span class="text-slate-400 text-xs block mb-1">📦 মোট অর্ডার</span>
             <div id="stat-total-orders" class="text-2xl font-extrabold text-white">0</div>
             <span id="stat-pending-orders-sub" class="text-[11px] text-emerald-400 mt-1 block">০ টি পেন্ডিং</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-4 border border-amber-400/35">
+            <span class="text-amber-300 text-xs font-bold block mb-1">💰 আমার নিট লাভ</span>
+            <div id="stat-admin-net-profit" class="text-2xl font-black text-amber-300">৳0</div>
+            <span class="text-[10px] text-slate-400 mt-1 block">সাপ্লায়ার ও কমিশন বাদে</span>
           </div>
           <div class="glass-panel rounded-2xl p-4">
             <span class="text-slate-400 text-xs block mb-1">৳ মোট বিক্রয়</span>
@@ -131,11 +137,11 @@
             <span class="text-[11px] text-slate-400 mt-1 block">কাস্টমার কালেকশন</span>
           </div>
           <div class="glass-panel rounded-2xl p-4">
-            <span class="text-slate-400 text-xs block mb-1">💎 রিসেলার মোট প্রফিট</span>
+            <span class="text-slate-400 text-xs block mb-1">💎 রিসেলার আয়</span>
             <div id="stat-reseller-profit" class="text-2xl font-extrabold text-teal-300">৳0</div>
             <span id="stat-pending-payout-sub" class="text-[11px] text-amber-400 mt-1 block">৳0 পে-আউট পেন্ডিং</span>
           </div>
-          <div class="glass-panel rounded-2xl p-4">
+          <div class="glass-panel rounded-2xl p-4 col-span-2 lg:col-span-1">
             <span class="text-slate-400 text-xs block mb-1">🛍️ লাইভ প্রোডাক্ট</span>
             <div id="stat-total-products" class="text-2xl font-extrabold text-white">0</div>
             <span id="stat-low-stock-sub" class="text-[11px] text-red-400 mt-1 block">০ টি Stock Out</span>
@@ -155,8 +161,8 @@
       <section id="tab-orders" class="admin-tab-content hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-extrabold text-white">Order Management Pipeline</h2>
-            <p class="text-xs text-slate-400">অর্ডার কনফার্মেশন ও কুরিয়ার ট্র্যাকিং</p>
+            <h2 class="text-xl font-extrabold text-white">Order Management & Wallet Credit</h2>
+            <p class="text-xs text-slate-400">অর্ডার কনফার্ম, নিজের নিট লাভ দেখা এবং "Delivered" করে রিসেলারের ওয়ালেটে টাকা যোগ করুন</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <input id="orders-search-input" type="text" placeholder="Search Code, Phone..." class="px-3 py-2 rounded-xl bg-[#0e1520] border border-emerald-500/25 text-xs text-white outline-none w-44 sm:w-56" />
@@ -177,8 +183,8 @@
       <section id="tab-products" class="admin-tab-content hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-extrabold text-white">Master Catalog & Stock Control</h2>
-            <p class="text-xs text-slate-400">নির্দিষ্ট প্রোডাক্ট খুঁজতে সার্চ করুন অথবা টিক দিয়ে একসাথে এডিট/ডিলিট করুন</p>
+            <h2 class="text-xl font-extrabold text-white">Master Catalog & Net Profit Control</h2>
+            <p class="text-xs text-slate-400">প্রতিটি পণ্যে আপনার নিট লাভ (ন্যূনতম ৳১০০ সুরক্ষাসহ) এবং স্টক নিয়ন্ত্রণ করুন</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input id="admin-product-search" type="text" placeholder="🔍 নাম বা SKU দিয়ে খুঁজুন..." class="px-3 py-2 rounded-xl bg-[#0e1520] border border-emerald-500/25 text-xs text-white outline-none w-52 sm:w-64" />
@@ -186,7 +192,6 @@
           </div>
         </div>
 
-        <!-- Bulk Action Bar -->
         <div id="bulk-actions-bar" class="hidden glass-panel rounded-2xl p-3 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="font-bold text-emerald-300">✅ <span id="bulk-selected-count">0</span> টি প্রোডাক্ট সিলেক্টেড</div>
           <div class="flex flex-wrap items-center gap-2">
@@ -203,14 +208,11 @@
               <option value="More Products">More Products</option>
             </select>
             <button id="bulk-cat-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">📂 ক্যাটাগরি বদলান</button>
-
-            <!-- Bulk Profit +/- with Floor Protection -->
             <div class="inline-flex items-center gap-1 bg-[#070b10] px-2 py-1 rounded-xl border border-emerald-500/30">
-              <span class="text-slate-400 text-[10px]">সাজেস্টেড প্রাইস পরিবর্তন:</span>
-              <input id="bulk-profit-val" type="number" value="100" placeholder="টাকা" class="w-16 px-2 py-1 rounded bg-black text-emerald-300 font-bold text-xs outline-none" />
+              <span class="text-slate-400 text-[10px]">বিক্রয়মূল্য পরিবর্তন:</span>
+              <input id="bulk-profit-val" type="number" value="100" class="w-16 px-2 py-1 rounded bg-black text-emerald-300 font-bold text-xs outline-none" />
               <button id="bulk-profit-adjust-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">± পরিবর্তন</button>
             </div>
-
             <button id="bulk-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold cursor-pointer">🗑️ ডিলিট</button>
           </div>
         </div>
@@ -223,9 +225,9 @@
                 <th class="p-3">প্রোডাক্ট</th>
                 <th class="p-3">SKU</th>
                 <th class="p-3">ক্যাটাগরি</th>
-                <th class="p-3">হোলসেল রেট</th>
-                <th class="p-3">সাজেস্টেড রেট</th>
-                <th class="p-3">কমিশন</th>
+                <th class="p-3">হোলসেল / কেনা</th>
+                <th class="p-3">সেল / কমিশন</th>
+                <th class="p-3">আমার নিট লাভ</th>
                 <th class="p-3">স্টক অবস্থা</th>
                 <th class="p-3 text-right">অ্যাকশন</th>
               </tr>
@@ -235,15 +237,14 @@
         </div>
       </section>
 
-      <!-- TAB 4: MULTI-SUPPLIER API SYNC VAULT -->
+      <!-- TAB 4: MULTI-SUPPLIER SYNC -->
       <section id="tab-sync" class="admin-tab-content hidden space-y-5">
         <div>
-          <h2 class="text-xl font-extrabold text-white">⚡ Multi-Supplier API Sync Vault</h2>
-          <p class="text-xs text-slate-400">সাপ্লায়ারের রিটেইল দাম সরাসরি আপনার হোলসেল রেট হবে। কম দামি পণ্যে কম লাভ, বেশি দামি পণ্যে বেশি লাভ অটোমেটিক সেট হবে।</p>
+          <h2 class="text-xl font-extrabold text-white">⚡ Multi-Supplier API Sync (৳100 Profit Protector)</h2>
+          <p class="text-xs text-slate-400">কমিশন দেওয়ার পর আপনার নিট লাভ কখনোই ৳১০০-এর নিচে নামবে না এবং রিসেলারেরও কোনো লস হবে না।</p>
         </div>
 
         <div class="glass-panel rounded-2xl p-5 space-y-4 text-xs">
-          <!-- Supplier Switcher / Vault -->
           <div class="p-3.5 rounded-xl bg-white/5 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="text-slate-400 text-[11px] block">সাপ্লায়ার সিলেক্ট করুন:</span>
@@ -294,51 +295,46 @@
             </div>
           </div>
 
-          <!-- Dynamic Scaling Profit Rules -->
           <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/25 space-y-3">
-            <div class="flex items-center justify-between">
-              <h4 class="font-bold text-emerald-300">🎯 ডায়নামিক স্কেলিং ও প্রফিট সেটিংস (Dynamic Scaling)</h4>
-              <span class="text-[10px] text-slate-400 bg-black/40 px-2 py-0.5 rounded border border-emerald-500/20">সাপ্লায়ার রিটেইল প্রাইস = আপনার হোলসেল রেট</span>
-            </div>
-            
-            <div class="grid sm:grid-cols-4 gap-3">
+            <h4 class="font-bold text-emerald-300">🛡️ লাভ প্রোটেকশন ও ডায়নামিক প্রাইসিং সেটিংস</h4>
+            <div class="grid sm:grid-cols-5 gap-3">
               <div>
-                <label class="block text-slate-300 mb-1">কোন ক্যাটাগরি আনবেন? *</label>
+                <label class="block text-slate-300 mb-1">কোন ক্যাটাগরি আনবেন?</label>
                 <select id="sync-default-cat" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-400/50 text-emerald-300 font-bold outline-none">
-                  <option value="ALL">✨ সব ক্যাটাগরি (Auto-Detect)</option>
-                  <option value="Fashion (Clothes)">👕 শুধু Fashion (Clothes)</option>
-                  <option value="Shoes & Footwear">👟 শুধু Shoes & Footwear</option>
-                  <option value="Bags & Accessories">👜 শুধু Bags & Accessories</option>
-                  <option value="Electronics & Gadgets">🎧 শুধু Electronics & Gadgets</option>
-                  <option value="Home & Kitchen">🍳 শুধু Home & Kitchen</option>
-                  <option value="Beauty & Personal Care">💄 শুধু Beauty & Personal Care</option>
-                  <option value="Sports & Fitness">⚽ শুধু Sports & Fitness</option>
+                  <option value="ALL">✨ সব ক্যাটাগরি</option>
+                  <option value="Fashion (Clothes)">👕 Fashion</option>
+                  <option value="Shoes & Footwear">👟 Shoes</option>
+                  <option value="Bags & Accessories">👜 Bags</option>
+                  <option value="Electronics & Gadgets">🎧 Gadgets</option>
+                  <option value="Home & Kitchen">🍳 Kitchen</option>
+                  <option value="Beauty & Personal Care">💄 Beauty</option>
+                  <option value="Sports & Fitness">⚽ Sports</option>
                 </select>
               </div>
-
               <div>
-                <label class="block text-slate-300 mb-1">🎁 প্রোডাক্ট কমিশন (Wholesale-এর %)</label>
-                <input id="sync-comm-percent" type="number" value="8" min="0" max="50" placeholder="8" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-emerald-400 font-bold outline-none" />
-                <span class="text-[10px] text-slate-400 block mt-0.5">যেমন: ৫৯০৳ পণ্যে ৪৭৳ কমিশন</span>
+                <label class="block text-amber-300 mb-1 font-bold">আমার ন্যূনতম লাভ (৳) *</label>
+                <input id="sync-min-admin-profit" type="number" value="100" min="100" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-amber-400/50 text-amber-300 font-black outline-none" />
               </div>
-
               <div>
-                <label class="block text-slate-300 mb-1">📈 বিক্রয় লাভ মার্জিন (Wholesale-এর %)</label>
-                <input id="sync-extra-percent" type="number" value="20" min="0" max="100" placeholder="20" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-teal-300 font-bold outline-none" />
-                <span class="text-[10px] text-slate-400 block mt-0.5">যেমন: ৫৯০৳ পণ্যে ১১৮৳ বিক্রয় লাভ</span>
+                <label class="block text-slate-300 mb-1">🎁 কমিশন (Wholesale %)</label>
+                <input id="sync-comm-percent" type="number" value="10" min="0" max="50" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-emerald-400 font-bold outline-none" />
               </div>
-
               <div>
-                <label class="block text-slate-300 mb-1">ন্যূনতম বিক্রয় লাভ (+৳ ফ্লোর)</label>
-                <input id="sync-min-profit-floor" type="number" value="50" placeholder="50" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white font-bold outline-none" />
-                <span class="text-[10px] text-slate-400 block mt-0.5">কম দামি পণ্যেও অন্তত ৫০৳ লাভ থাকবে</span>
+                <label class="block text-slate-300 mb-1">📈 বিক্রয় লাভ (Wholesale %)</label>
+                <input id="sync-extra-percent" type="number" value="25" min="5" max="100" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-teal-300 font-bold outline-none" />
+              </div>
+              <div>
+                <label class="block text-slate-300 mb-1">ন্যূনতম বিক্রয় লাভ (৳)</label>
+                <input id="sync-min-profit-floor" type="number" value="50" min="20" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white font-bold outline-none" />
               </div>
             </div>
+            <label class="inline-flex items-center gap-2 text-xs text-amber-200 cursor-pointer pt-1">
+              <input id="sync-skip-low-margin" type="checkbox" checked class="w-4 h-4 accent-amber-400" />
+              <span>যে প্রোডাক্টে আমার নিট লাভ ১০০ টাকার নিচে হবে, সেগুলো অটোমেটিক বাদ দিন</span>
+            </label>
           </div>
 
-          <div class="flex flex-wrap gap-3">
-            <button id="sync-fetch-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold cursor-pointer">🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)</button>
-          </div>
+          <button id="sync-fetch-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold cursor-pointer">🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)</button>
         </div>
 
         <div id="sync-preview-area" class="hidden glass-panel rounded-2xl p-5 space-y-4">
@@ -346,12 +342,10 @@
             <div>
               <h3 class="text-sm font-bold text-white">নতুন প্রোডাক্ট প্রিভিউ (<span id="sync-preview-count">0</span> টি)</h3>
               <p id="sync-filter-summary" class="text-[11px] text-emerald-300 mt-0.5"></p>
-              <div class="flex items-center gap-3 mt-1.5">
-                <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
-                  <input id="sync-select-all" type="checkbox" checked class="accent-emerald-500" />
-                  <span>সবগুলো সিলেক্ট করুন</span>
-                </label>
-              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 mt-1.5 cursor-pointer">
+                <input id="sync-select-all" type="checkbox" checked class="accent-emerald-500" />
+                <span>সবগুলো সিলেক্ট করুন</span>
+              </label>
             </div>
             <button id="sync-import-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">⚡ সব প্রোডাক্ট ১-ক্লিকে লাইভ করুন</button>
           </div>
@@ -377,11 +371,11 @@
         <div id="admin-resellers-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 6: WITHDRAWALS -->
+      <!-- TAB 6: WITHDRAWALS (PAYOUT REQUESTS) -->
       <section id="tab-withdrawals" class="admin-tab-content hidden space-y-4">
         <div>
-          <h2 class="text-xl font-extrabold text-white">Reseller Payout Requests (বিকাশ/নগদ)</h2>
-          <p class="text-xs text-slate-400">পেমেন্ট পাঠিয়ে TrxID সহ কনফার্ম করুন</p>
+          <h2 class="text-xl font-extrabold text-white">💳 Reseller Payout Requests (বিকাশ/নগদ)</h2>
+          <p class="text-xs text-slate-400">রিসেলারের নম্বরে টাকা পাঠানোর পর TrxID দিয়ে "Success (Paid)" করে দিন</p>
         </div>
         <div id="admin-withdrawals-list" class="space-y-3"></div>
       </section>
@@ -389,7 +383,7 @@
     </main>
   </div>
 
-  <!-- MODAL: ADD / EDIT PRODUCT (100% Manual Override) -->
+  <!-- MODAL: ADD / EDIT PRODUCT WITH LIVE LOSS DETECTOR -->
   <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-emerald-500/20 pb-3">
@@ -399,12 +393,10 @@
 
       <form id="product-form" class="space-y-3 text-xs">
         <input type="hidden" id="prod-id" />
-        
         <div>
           <label class="block text-slate-300 mb-1">প্রোডাক্টের নাম *</label>
           <input id="prod-name" type="text" required class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-slate-300 mb-1">SKU / কোড *</label>
@@ -425,24 +417,28 @@
           </div>
         </div>
 
-        <!-- Manual Price & Commission Inputs -->
-        <div class="grid grid-cols-3 gap-3 p-3 bg-black/40 rounded-xl border border-emerald-500/20">
+        <!-- 4 Pricing Inputs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-black/40 rounded-xl border border-emerald-500/20">
+          <div>
+            <label class="block text-amber-300 mb-1">কেনা দাম (৳) *</label>
+            <input id="prod-supplier-price" type="number" required value="0" class="w-full px-2.5 py-2 rounded-xl bg-[#070b10] border border-amber-400/35 text-amber-300 font-bold outline-none" />
+          </div>
           <div>
             <label class="block text-slate-300 mb-1">হোলসেল রেট (৳) *</label>
-            <input id="prod-reseller-price" type="number" required placeholder="590" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/35 text-white font-bold outline-none" />
-            <span class="text-[9px] text-slate-400 block mt-0.5">রিসেলারের কেনা দাম</span>
+            <input id="prod-reseller-price" type="number" required class="w-full px-2.5 py-2 rounded-xl bg-[#070b10] border border-emerald-500/35 text-white font-bold outline-none" />
           </div>
           <div>
             <label class="block text-slate-300 mb-1">বিক্রয়মূল্য (৳) *</label>
-            <input id="prod-suggested-price" type="number" required placeholder="690" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/35 text-emerald-300 font-bold outline-none" />
-            <span class="text-[9px] text-slate-400 block mt-0.5">কাস্টমারের দাম</span>
+            <input id="prod-suggested-price" type="number" required class="w-full px-2.5 py-2 rounded-xl bg-[#070b10] border border-emerald-500/35 text-emerald-300 font-bold outline-none" />
           </div>
           <div>
-            <label class="block text-slate-300 mb-1">প্রোডাক্ট কমিশন (৳) *</label>
-            <input id="prod-commission" type="number" required placeholder="50" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/35 text-teal-300 font-bold outline-none" />
-            <span class="text-[9px] text-slate-400 block mt-0.5">রিসেলারের নিশ্চিত কমিশন</span>
+            <label class="block text-slate-300 mb-1">কমিশন (৳) *</label>
+            <input id="prod-commission" type="number" required value="0" class="w-full px-2.5 py-2 rounded-xl bg-[#070b10] border border-emerald-500/35 text-teal-300 font-bold outline-none" />
           </div>
         </div>
+
+        <!-- Live Profit & Loss Auto-Detector Box -->
+        <div id="prod-profit-detector-box" class="p-3 rounded-xl border text-xs space-y-1"></div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -462,17 +458,14 @@
           <label class="block text-slate-300 mb-1">মূল ছবির লিংক *</label>
           <input id="prod-image-url" type="url" required class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
         </div>
-
         <div>
-          <label class="block text-slate-300 mb-1">অতিরিক্ত ছবির লিংকসমূহ (প্রতি লাইনে ১টি — ঐচ্ছিক)</label>
-          <textarea id="prod-gallery-urls" rows="2" placeholder="https://example.com/photo2.png&#10;https://example.com/photo3.png" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none"></textarea>
+          <label class="block text-slate-300 mb-1">অতিরিক্ত ছবির লিংকসমূহ (প্রতি লাইনে ১টি)</label>
+          <textarea id="prod-gallery-urls" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none"></textarea>
         </div>
-
         <div>
           <label class="block text-slate-300 mb-1">বিবরণ</label>
-          <textarea id="prod-description" rows="3" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none"></textarea>
+          <textarea id="prod-description" rows="2" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none"></textarea>
         </div>
-
         <button type="submit" class="w-full py-3 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">💾 ডাটাবেসে সেভ করুন</button>
       </form>
     </div>

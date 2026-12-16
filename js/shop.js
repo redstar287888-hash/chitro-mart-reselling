@@ -10,6 +10,7 @@
 
   // স্ক্রিনশটের নতুন ৮টি মূল ক্যাটাগরি
   const CATEGORIES = [
+    const CATEGORIES = [
     { id: "Winter", label: "Winter", icon: "🧥", color: "from-blue-600/25 to-slate-900/50" },
     { id: "Men's Fashion", label: "Men's Fashion", icon: "👔", color: "from-emerald-600/25 to-slate-900/50" },
     { id: "Women's Fashion", label: "Women's Fashion", icon: "👗", color: "from-pink-600/25 to-slate-900/50" },
@@ -17,7 +18,15 @@
     { id: "Foods", label: "Foods", icon: "🍃", color: "from-green-600/25 to-slate-900/50" },
     { id: "Gadgets & Electronics", label: "Gadgets & Electronics", icon: "🎧", color: "from-cyan-600/25 to-slate-900/50" },
     { id: "Kids Zone", label: "Kids Zone", icon: "🧸", color: "from-orange-600/25 to-slate-900/50" },
-    { id: "Other's", label: "Other's", icon: "📦", color: "from-purple-600/25 to-slate-900/50" }
+    { id: "Other's", label: "Other's", icon: "📦", color: "from-purple-600/25 to-slate-900/50" },
+    { id: "Panjabi", label: "Panjabi", icon: "👕", color: "from-teal-600/25 to-slate-900/50" },
+    { id: "Toys", label: "Toys", icon: "🧸", color: "from-yellow-600/25 to-slate-900/50" },
+    { id: "Audio", label: "Audio", icon: "🔊", color: "from-indigo-600/25 to-slate-900/50" },
+    { id: "Clothing items", label: "Clothing items", icon: "👖", color: "from-rose-600/25 to-slate-900/50" },
+    { id: "Watches", label: "Watches", icon: "⌚", color: "from-zinc-600/25 to-slate-900/50" },
+    { id: "Saree", label: "Saree", icon: "🥻", color: "from-fuchsia-600/25 to-slate-900/50" },
+    { id: "Hoodies", label: "Hoodies", icon: "🧥", color: "from-sky-600/25 to-slate-900/50" },
+    { id: "T-Shirt", label: "T-Shirt", icon: "👕", color: "from-red-600/25 to-slate-900/50" }
   ];
 
   // Smart BD Address Keywords

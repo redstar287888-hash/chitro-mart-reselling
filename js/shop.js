@@ -9,14 +9,14 @@
   };
 
   const CATEGORIES = [
-    { id: "Fashion (Clothes)", label: "Fashion", icon: "👕", color: "from-purple-600/30 to-indigo-900/40" },
-    { id: "Shoes & Footwear", label: "Shoes", icon: "👟", color: "from-fuchsia-600/30 to-purple-900/40" },
-    { id: "Bags & Accessories", label: "Bags", icon: "👜", color: "from-violet-600/30 to-purple-900/40" },
-    { id: "Electronics & Gadgets", label: "Gadgets", icon: "🎧", color: "from-purple-500/30 to-slate-900/40" },
-    { id: "Home & Kitchen", label: "Kitchen", icon: "🍳", color: "from-indigo-600/30 to-purple-900/40" },
-    { id: "Beauty & Personal Care", label: "Beauty", icon: "💄", color: "from-pink-600/30 to-purple-900/40" },
-    { id: "Sports & Fitness", label: "Sports", icon: "⚽", color: "from-purple-600/30 to-blue-900/40" },
-    { id: "More Products", label: "All Items", icon: "🎁", color: "from-emerald-500/30 to-purple-900/40" }
+    { id: "Fashion (Clothes)", label: "Fashion", icon: "👕", color: "from-emerald-600/25 to-slate-900/50" },
+    { id: "Shoes & Footwear", label: "Shoes", icon: "👟", color: "from-teal-600/25 to-slate-900/50" },
+    { id: "Bags & Accessories", label: "Bags", icon: "👜", color: "from-emerald-500/25 to-slate-900/50" },
+    { id: "Electronics & Gadgets", label: "Gadgets", icon: "🎧", color: "from-cyan-600/25 to-slate-900/50" },
+    { id: "Home & Kitchen", label: "Kitchen", icon: "🍳", color: "from-emerald-600/25 to-slate-900/50" },
+    { id: "Beauty & Personal Care", label: "Beauty", icon: "💄", color: "from-teal-500/25 to-slate-900/50" },
+    { id: "Sports & Fitness", label: "Sports", icon: "⚽", color: "from-emerald-600/25 to-slate-900/50" },
+    { id: "More Products", label: "All Items", icon: "🎁", color: "from-emerald-500/30 to-slate-900/50" }
   ];
 
   let allProducts = [];
@@ -29,20 +29,11 @@
   let currentProfile = null;
   let cart = JSON.parse(localStorage.getItem("cmr_cart") || "[]");
 
-  const FALLBACK_IMG =
-    "data:image/svg+xml;charset=UTF-8," +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#160c2e"/><text x="150" y="160" font-size="48" text-anchor="middle">🛍️</text></svg>`
-    );
+  const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#0e1520"/><text x="150" y="160" font-size="48" text-anchor="middle">🛍️</text></svg>`);
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
   function getSupabase() {
@@ -52,9 +43,7 @@
         window._sbClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
         return window._sbClient;
       }
-    } catch (e) {
-      console.warn("Supabase Init Error:", e);
-    }
+    } catch (e) { console.warn(e); }
     return null;
   }
 
@@ -62,31 +51,29 @@
     const container = document.getElementById("toast-container");
     if (!container) return;
     const toast = document.createElement("div");
-    const colorClass = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-purple-950/95 border-purple-400/60 text-purple-50";
+    const colorClass = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-emerald-950/95 border-emerald-400/60 text-emerald-50";
     toast.className = `toast-item px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 ${colorClass}`;
     toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
   };
 
-  // Auth Session & Profile Check
+  // লগইন করা থাকলেই কেবল Profile/Dashboard দেখাবে, নাহলে শুধু Login ও Sign Up দেখাবে
   async function initAuthUI() {
     const sb = getSupabase();
     if (!sb) return;
-
     try {
       const { data } = await sb.auth.getUser();
       if (data && data.user) {
         currentUser = data.user;
         const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
-        currentProfile = prof || { full_name: currentUser.user_metadata?.full_name || "Reseller", phone: currentUser.user_metadata?.phone || "" };
-
+        currentProfile = prof || { full_name: currentUser.user_metadata?.full_name || "Profile", phone: currentUser.user_metadata?.phone || "" };
         const displayName = escapeHtml((currentProfile.full_name || "Profile").split(" ")[0]);
 
         const navAuth = document.getElementById("nav-auth-area");
         if (navAuth) {
           navAuth.innerHTML = `
-            <a href="/dashboard.html" class="px-3.5 py-1.5 sm:py-2 rounded-full purple-gradient-btn text-white text-xs font-bold flex items-center gap-1.5">
+            <a href="/dashboard.html" class="px-3.5 py-1.5 sm:py-2 rounded-full brand-btn text-white text-xs font-bold flex items-center gap-1.5">
               <span>👤</span><span>${displayName}</span>
             </a>
             <button type="button" onclick="window.logoutShopUser()" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-xs font-semibold text-red-200 cursor-pointer">
@@ -98,19 +85,17 @@
         const mobAuth = document.getElementById("mobile-auth-area");
         if (mobAuth) {
           mobAuth.innerHTML = `
-            <a href="/dashboard.html" class="flex-1 text-center py-2 rounded-xl purple-gradient-btn text-white text-xs font-bold">👤 ${displayName} (Dashboard)</a>
+            <a href="/dashboard.html" class="flex-1 text-center py-2 rounded-xl brand-btn text-white text-xs font-bold">👤 ${displayName} (Profile)</a>
             <button type="button" onclick="window.logoutShopUser()" class="px-4 py-2 rounded-xl bg-red-950/50 border border-red-500/40 text-red-200 text-xs font-bold">Logout</button>
           `;
         }
 
         const mobProfLink = document.getElementById("mobile-profile-link");
         if (mobProfLink) {
-          mobProfLink.innerHTML = `<span class="text-base">📊</span><span>${displayName}</span>`;
+          mobProfLink.innerHTML = `<span class="text-base">👤</span><span>Profile</span>`;
         }
       }
-    } catch (err) {
-      console.warn("Auth check skipped:", err);
-    }
+    } catch (err) { console.warn(err); }
   }
 
   window.logoutShopUser = async function () {
@@ -120,7 +105,6 @@
     setTimeout(() => window.location.reload(), 600);
   };
 
-  // Render Categories
   function renderCategories() {
     const grid = document.getElementById("category-grid");
     const dropdown = document.getElementById("categories-dropdown-menu");
@@ -131,7 +115,7 @@
         const isActive = isAllBtn ? currentCategory === "ALL" : currentCategory === cat.id;
         return `
           <button type="button" data-cat="${escapeHtml(cat.id)}" class="category-card ${isActive ? "active" : ""} shrink-0 w-24 sm:w-28 lg:w-auto rounded-2xl p-3 text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${cat.color} border border-purple-500/30 flex items-center justify-center text-2xl">${cat.icon}</div>
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${cat.color} border border-emerald-500/25 flex items-center justify-center text-2xl">${cat.icon}</div>
             <span class="text-[11px] font-semibold text-slate-200 truncate w-full">${escapeHtml(cat.label)}</span>
           </button>
         `;
@@ -147,9 +131,9 @@
 
     if (dropdown) {
       dropdown.innerHTML =
-        `<button type="button" data-cat="ALL" class="w-full text-left px-4 py-2.5 text-xs hover:bg-purple-600/30 text-purple-200 font-bold border-b border-purple-500/20">✨ All Categories</button>` +
+        `<button type="button" data-cat="ALL" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-500/20 text-emerald-300 font-bold border-b border-emerald-500/15">✨ All Categories</button>` +
         CATEGORIES.filter((c) => c.id !== "More Products").map((cat) => `
-          <button type="button" data-cat="${escapeHtml(cat.id)}" class="w-full text-left px-4 py-2 text-xs hover:bg-purple-600/30 text-slate-200 flex items-center gap-2">
+          <button type="button" data-cat="${escapeHtml(cat.id)}" class="w-full text-left px-4 py-2 text-xs hover:bg-emerald-500/20 text-slate-200 flex items-center gap-2">
             <span>${cat.icon}</span><span>${escapeHtml(cat.id)}</span>
           </button>
         `).join("");
@@ -176,31 +160,18 @@
     document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Load Real Products from Supabase
   async function loadProducts() {
     const sb = getSupabase();
     if (sb) {
       try {
-        const { data, error } = await sb
-          .from("products")
-          .select("*")
-          .eq("is_active", true)
-          .order("created_at", { ascending: false });
-
-        if (!error && data) {
-          allProducts = data;
-          renderProducts();
-          return;
-        }
-      } catch (err) {
-        console.warn("Products load error:", err);
-      }
+        const { data, error } = await sb.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
+        if (!error && data) { allProducts = data; renderProducts(); return; }
+      } catch (err) { console.warn(err); }
     }
     allProducts = [];
     renderProducts();
   }
 
-  // Render Products Grid (Mobile 2-Cols, Desktop 4-Cols)
   function renderProducts() {
     const grid = document.getElementById("products-grid");
     const countEl = document.getElementById("products-count");
@@ -208,24 +179,16 @@
     if (!grid) return;
 
     let filtered = [...allProducts];
-
     if (currentCategory !== "ALL") filtered = filtered.filter((p) => p.category === currentCategory);
     if (offersOnly) filtered = filtered.filter((p) => Number(p.suggested_price || 0) > Number(p.reseller_price || 0));
     if (currentSearch.trim() !== "") {
       const q = currentSearch.toLowerCase();
-      filtered = filtered.filter(
-        (p) => (p.name && p.name.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q))
-      );
+      filtered = filtered.filter((p) => (p.name && p.name.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q)));
     }
 
-    if (currentSort === "price-low") {
-      filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
-    } else if (currentSort === "profit-high") {
-      filtered.sort(
-        (a, b) =>
-          Number(b.suggested_price || b.reseller_price * 1.35) - Number(b.reseller_price) -
-          (Number(a.suggested_price || a.reseller_price * 1.35) - Number(a.reseller_price))
-      );
+    if (currentSort === "price-low") filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
+    else if (currentSort === "profit-high") {
+      filtered.sort((a, b) => Number(b.suggested_price || b.reseller_price * 1.35) - Number(b.reseller_price) - (Number(a.suggested_price || a.reseller_price * 1.35) - Number(a.reseller_price)));
     }
 
     if (labelEl) labelEl.textContent = currentCategory === "ALL" ? (offersOnly ? "🔥 Hot Reseller Offers" : "All Wholesale Products") : currentCategory;
@@ -237,7 +200,7 @@
           <p class="text-4xl mb-2">🛍️</p>
           <h3 class="text-base sm:text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
           <p class="text-xs text-slate-400 mb-4">আমাদের পাইকারি কালেকশনে সেরা পণ্য যোগ করার কাজ চলছে।</p>
-          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-5 py-2.5 rounded-full purple-gradient-btn text-white text-xs font-semibold inline-flex items-center gap-2">
+          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-5 py-2.5 rounded-full brand-btn text-white text-xs font-semibold inline-flex items-center gap-2">
             <span>💬</span><span>WhatsApp সাপোর্ট</span>
           </a>
         </div>
@@ -254,23 +217,21 @@
       return `
         <article class="product-card rounded-2xl overflow-hidden flex flex-col justify-between">
           <div>
-            <div onclick="window.openQuickView(${p.id})" class="relative bg-[#1a1035] h-36 sm:h-48 overflow-hidden group cursor-pointer">
+            <div onclick="window.openQuickView(${p.id})" class="relative bg-[#0a121c] h-36 sm:h-48 overflow-hidden group cursor-pointer">
               <img src="${escapeHtml(p.image_url || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain p-2.5 group-hover:scale-105 transition-transform duration-300" />
-              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
-                inStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-red-500/20 text-red-300 border border-red-500/40"
-              }">
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${inStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/35"}">
                 ${inStock ? `Stock: ${p.stock}` : "Out"}
               </span>
-              <span class="hidden sm:inline-block absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-purple-300 border border-purple-500/30">
+              <span class="hidden sm:inline-block absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-emerald-300 border border-emerald-500/25">
                 ${escapeHtml(p.sku || "CM-" + p.id)}
               </span>
             </div>
 
             <div class="p-2.5 sm:p-4">
-              <p class="text-[10px] font-medium text-purple-400 truncate">${escapeHtml(p.category || "General")}</p>
-              <h3 onclick="window.openQuickView(${p.id})" class="text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 cursor-pointer hover:text-purple-300">${escapeHtml(p.name)}</h3>
+              <p class="text-[10px] font-medium text-emerald-400 truncate">${escapeHtml(p.category || "General")}</p>
+              <h3 onclick="window.openQuickView(${p.id})" class="text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 cursor-pointer hover:text-emerald-300">${escapeHtml(p.name)}</h3>
               
-              <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-purple-950/45 border border-purple-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5">
+              <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5">
                 <div>
                   <span class="text-[9px] text-slate-400 block">Wholesale</span>
                   <span class="text-sm sm:text-base font-extrabold text-white">${cfg.CURRENCY}${wholesale}</span>
@@ -285,12 +246,12 @@
 
           <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4 space-y-1.5">
             <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="window.downloadProductImg(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-purple-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">⬇️ ছবি</button>
-              <button type="button" onclick="window.copyProductDetails(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-purple-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">📋 কপি</button>
+              <button type="button" onclick="window.downloadProductImg(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-emerald-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">⬇️ ছবি</button>
+              <button type="button" onclick="window.copyProductDetails(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-emerald-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">📋 কপি</button>
             </div>
             <div class="grid grid-cols-5 gap-1.5">
-              <button type="button" onclick="window.addToCart(${p.id})" class="col-span-2 py-2 rounded-xl border border-purple-500/50 hover:bg-purple-600/20 text-[10px] sm:text-xs font-semibold text-purple-200 cursor-pointer">+ Cart</button>
-              <button type="button" ${!inStock ? "disabled" : ""} onclick="window.openOrderModal(${p.id})" class="col-span-3 py-2 rounded-xl purple-gradient-btn text-[10px] sm:text-xs font-bold text-white cursor-pointer disabled:opacity-40">Order →</button>
+              <button type="button" onclick="window.addToCart(${p.id})" class="col-span-2 py-2 rounded-xl border border-emerald-500/40 hover:bg-emerald-500/15 text-[10px] sm:text-xs font-semibold text-emerald-300 cursor-pointer">+ Cart</button>
+              <button type="button" ${!inStock ? "disabled" : ""} onclick="window.openOrderModal(${p.id})" class="col-span-3 py-2 rounded-xl brand-btn text-[10px] sm:text-xs font-bold text-white cursor-pointer disabled:opacity-40">Order →</button>
             </div>
           </div>
         </article>
@@ -298,7 +259,6 @@
     }).join("");
   }
 
-  // Quick View Modal
   window.openQuickView = function (productId) {
     const p = allProducts.find((x) => x.id === productId);
     if (!p) return;
@@ -332,11 +292,8 @@
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `${p.sku || "product"}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = url; a.download = `${p.sku || "product"}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
       window.showToast("ছবি ডাউনলোড হয়েছে!");
     } catch {
@@ -350,13 +307,9 @@
     if (!p) return;
     const suggested = Number(p.suggested_price || Math.round(p.reseller_price * 1.35));
     const text = `🔥 ${p.name}\n📌 কোড: ${p.sku || p.id}\n💰 দাম: মাত্র ${suggested} টাকা\n📝 ${p.description || ""}\n🚚 সারাদেশে ক্যাশ অন ডেলিভারি!\n📩 অর্ডার করতে ইনবক্স করুন।`;
-    navigator.clipboard.writeText(text).then(
-      () => window.showToast("পোস্ট টেক্সট কপি হয়েছে!"),
-      () => window.showToast("কপি করতে সমস্যা হয়েছে!", "error")
-    );
+    navigator.clipboard.writeText(text).then(() => window.showToast("পোস্ট টেক্সট কপি হয়েছে!"), () => window.showToast("কপি করতে সমস্যা হয়েছে!", "error"));
   };
 
-  // Cart Functions
   function saveCart() {
     localStorage.setItem("cmr_cart", JSON.stringify(cart));
     updateCartUI();
@@ -386,15 +339,14 @@
 
     const itemsEl = document.getElementById("cart-items");
     if (itemsEl) {
-      if (cart.length === 0) {
-        itemsEl.innerHTML = `<p class="text-center text-slate-400 text-xs py-10">আপনার কার্ট খালি রয়েছে।</p>`;
-      } else {
+      if (cart.length === 0) itemsEl.innerHTML = `<p class="text-center text-slate-400 text-xs py-10">আপনার কার্ট খালি রয়েছে।</p>`;
+      else {
         itemsEl.innerHTML = cart.map((i) => `
-          <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-500/20 flex items-center gap-3">
-            <img src="${escapeHtml(i.image_url || FALLBACK_IMG)}" class="w-12 h-12 rounded-lg object-contain bg-[#160c2e] p-1" />
+          <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/20 flex items-center gap-3">
+            <img src="${escapeHtml(i.image_url || FALLBACK_IMG)}" class="w-12 h-12 rounded-lg object-contain bg-[#0a121c] p-1" />
             <div class="flex-1 min-w-0">
               <h4 class="text-xs font-bold text-white truncate">${escapeHtml(i.name)}</h4>
-              <p class="text-xs text-purple-300">${cfg.CURRENCY}${i.reseller_price} × ${i.qty}</p>
+              <p class="text-xs text-emerald-300">${cfg.CURRENCY}${i.reseller_price} × ${i.qty}</p>
               <button onclick="window.openOrderModal(${i.id}, ${i.qty})" class="text-[11px] font-semibold text-emerald-400 hover:underline mt-0.5">অর্ডার করুন →</button>
             </div>
             <button onclick="window.removeFromCart(${i.id})" class="text-slate-400 hover:text-red-400 px-1.5">✕</button>
@@ -404,12 +356,10 @@
     }
   }
 
-  // Order Modal & Profit Calculator
   window.openOrderModal = function (productId, qty = 1) {
     const p = allProducts.find((x) => x.id === productId);
     if (!p) return;
     activeOrderProduct = p;
-
     const wholesale = Number(p.reseller_price || 0);
     const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
 
@@ -418,7 +368,6 @@
     document.getElementById("order-qty").value = qty;
     document.getElementById("order-selling-price").value = suggested * qty;
 
-    // Auto-fill if Reseller is logged in
     if (currentProfile) {
       const rName = document.getElementById("order-reseller-name");
       const rPhone = document.getElementById("order-reseller-phone");
@@ -428,7 +377,6 @@
 
     document.getElementById("cart-drawer")?.classList.add("translate-x-full");
     document.getElementById("cart-backdrop")?.classList.add("hidden");
-
     calculateProfit();
     document.getElementById("order-modal").classList.remove("hidden");
   };
@@ -454,7 +402,6 @@
   async function handleOrderSubmit(e) {
     e.preventDefault();
     if (!activeOrderProduct) return;
-
     const qty = Math.max(1, Number(document.getElementById("order-qty").value || 1));
     const totalWholesale = Number(activeOrderProduct.reseller_price || 0) * qty;
     const sellingPrice = Number(document.getElementById("order-selling-price").value || 0);
@@ -498,8 +445,7 @@
         return;
       }
     }
-
-    window.showToast("অর্ডার সাবমিট করতে সমস্যা হয়েছে, WhatsApp ব্যবহার করুন।", "error");
+    window.showToast("অর্ডার সাবমিট করতে সমস্যা হয়েছে!", "error");
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -508,25 +454,11 @@
     initAuthUI();
     loadProducts();
 
-    // Desktop & Mobile Search
-    document.getElementById("search-input")?.addEventListener("input", (e) => {
-      currentSearch = e.target.value;
-      renderProducts();
-    });
-    document.getElementById("search-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
-    });
-    document.getElementById("mobile-search-input")?.addEventListener("input", (e) => {
-      currentSearch = e.target.value;
-      renderProducts();
-    });
-    document.getElementById("mobile-search-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
-    });
+    document.getElementById("search-input")?.addEventListener("input", (e) => { currentSearch = e.target.value; renderProducts(); });
+    document.getElementById("search-form")?.addEventListener("submit", (e) => { e.preventDefault(); document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" }); });
+    document.getElementById("mobile-search-input")?.addEventListener("input", (e) => { currentSearch = e.target.value; renderProducts(); });
+    document.getElementById("mobile-search-form")?.addEventListener("submit", (e) => { e.preventDefault(); document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" }); });
 
-    // Dropdown & Mobile Menu
     const dropBtn = document.getElementById("categories-dropdown-btn");
     const dropMenu = document.getElementById("categories-dropdown-menu");
     dropBtn?.addEventListener("click", () => dropMenu?.classList.toggle("hidden"));
@@ -534,45 +466,24 @@
       if (dropBtn && dropMenu && !dropBtn.contains(e.target) && !dropMenu.contains(e.target)) dropMenu.classList.add("hidden");
     });
 
-    document.getElementById("mobile-menu-btn")?.addEventListener("click", () => {
-      document.getElementById("mobile-menu")?.classList.toggle("hidden");
-    });
-
+    document.getElementById("mobile-menu-btn")?.addEventListener("click", () => document.getElementById("mobile-menu")?.classList.toggle("hidden"));
     document.getElementById("view-all-categories-btn")?.addEventListener("click", () => {
-      currentCategory = "ALL";
-      offersOnly = false;
-      renderCategories();
-      renderProducts();
+      currentCategory = "ALL"; offersOnly = false; renderCategories(); renderProducts();
       document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
     });
 
     document.getElementById("offers-only-btn")?.addEventListener("click", window.toggleOffersFilter);
-    document.getElementById("sort-select")?.addEventListener("change", (e) => {
-      currentSort = e.target.value;
-      renderProducts();
-    });
+    document.getElementById("sort-select")?.addEventListener("change", (e) => { currentSort = e.target.value; renderProducts(); });
 
-    // Cart Drawer Controls
-    const openCart = () => {
-      document.getElementById("cart-drawer")?.classList.remove("translate-x-full");
-      document.getElementById("cart-backdrop")?.classList.remove("hidden");
-    };
-    const closeCart = () => {
-      document.getElementById("cart-drawer")?.classList.add("translate-x-full");
-      document.getElementById("cart-backdrop")?.classList.add("hidden");
-    };
+    const openCart = () => { document.getElementById("cart-drawer")?.classList.remove("translate-x-full"); document.getElementById("cart-backdrop")?.classList.remove("hidden"); };
+    const closeCart = () => { document.getElementById("cart-drawer")?.classList.add("translate-x-full"); document.getElementById("cart-backdrop")?.classList.add("hidden"); };
     document.getElementById("cart-btn")?.addEventListener("click", openCart);
     document.getElementById("mobile-cart-btn")?.addEventListener("click", openCart);
     document.getElementById("close-cart-btn")?.addEventListener("click", closeCart);
     document.getElementById("cart-backdrop")?.addEventListener("click", closeCart);
 
-    // Modals
-    document.getElementById("close-quickview-modal")?.addEventListener("click", () => {
-      document.getElementById("quickview-modal").classList.add("hidden");
-    });
-    document.getElementById("close-order-modal")?.addEventListener("click", () => {
-      document.getElementById("order-modal").classList.add("hidden");
-    });
+    document.getElementById("close-quickview-modal")?.addEventListener("click", () => document.getElementById("quickview-modal").classList.add("hidden"));
+    document.getElementById("close-order-modal")?.addEventListener("click", () => document.getElementById("order-modal").classList.add("hidden"));
     document.getElementById("order-qty")?.addEventListener("input", calculateProfit);
     document.getElementById("order-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("order-delivery-area")?.addEventListener("change", calculateProfit);

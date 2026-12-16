@@ -1,624 +1,407 @@
-(function () {
-  const cfg = window.APP_CONFIG;
-  let orders = [];
-  let products = [];
-  let withdrawals = [];
-  let resellers = [];
-
-  // Helper: Escape HTML for security
-  function escapeHtml(str) {
-    if (str === null || str === undefined) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
-
-  // Toast Notifier
-  window.showToast = function (msg, type = "success") {
-    const container = document.getElementById("toast-container");
-    if (!container) return;
-    const toast = document.createElement("div");
-    const color =
-      type === "error"
-        ? "bg-red-950/95 border-red-500/60 text-red-100"
-        : "bg-purple-950/95 border-purple-400/60 text-purple-100";
-    toast.className = `toast-item px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 ${color}`;
-    toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(msg)}</span>`;
-    container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3200);
-  };
-
-  // Tab Switcher
-  window.switchTab = function (tabId) {
-    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId);
-    });
-    document.querySelectorAll(".admin-tab-content").forEach((sec) => {
-      sec.classList.toggle("hidden", sec.id !== `tab-${tabId}`);
-    });
-  };
-
-  // Initialize Admin Data
-  async function initAdmin() {
-    const sb = window.getSupabaseClient();
-    const statusEl = document.getElementById("admin-db-status");
-
-    if (sb) {
-      if (statusEl) statusEl.textContent = "Supabase Live";
-      await fetchAllDataFromSupabase(sb);
-    } else {
-      if (statusEl) {
-        statusEl.textContent = "Mock Data Mode";
-        statusEl.className = "font-bold text-amber-400";
-      }
-      loadMockData();
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Admin Panel | Chitro Mart Reselling</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-tab-btn.active {
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.4) 0%, rgba(34, 197, 94, 0.2) 100%);
+      border-color: #a855f7;
+      color: #ffffff;
+      font-weight: 700;
     }
-
-    renderOverview();
-    renderOrders();
-    renderProducts();
-    renderWithdrawals();
-    renderResellers();
-    loadNotice();
-  }
-
-  // Fetch Live from Supabase
-  async function fetchAllDataFromSupabase(sb) {
-    try {
-      // 1. Fetch Orders
-      const { data: ordData } = await sb
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false });
-      orders = ordData || [];
-
-      // 2. Fetch Products
-      const { data: prodData } = await sb
-        .from("products")
-        .select("*")
-        .order("created_at", { ascending: false });
-      products = prodData && prodData.length > 0 ? prodData : window.DEMO_PRODUCTS || [];
-
-      // 3. Fetch Withdrawals
-      const { data: wData } = await sb
-        .from("withdrawals")
-        .select("*")
-        .order("created_at", { ascending: false });
-      withdrawals = wData || [];
-
-      // 4. Fetch Reseller Profiles
-      const { data: pData } = await sb
-        .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
-      resellers = pData || [];
-    } catch (err) {
-      console.warn("Supabase load error, using fallbacks:", err.message);
-      loadMockData();
+    @media print {
+      body * { visibility: hidden; }
+      #printable-slip, #printable-slip * { visibility: visible; }
+      #printable-slip { position: absolute; left: 0; top: 0; width: 100%; }
     }
-  }
+  </style>
+</head>
+<body class="min-h-screen bg-[#070312] text-slate-100 flex flex-col md:flex-row">
 
-  // Fallback Mock Data for Instant Preview
-  function loadMockData() {
-    products = window.DEMO_PRODUCTS || [];
-    orders = JSON.parse(localStorage.getItem("cm_admin_orders") || "[]");
-    if (orders.length === 0) {
-      orders = [
-        {
-          id: 1,
-          order_code: "CM-928371",
-          reseller_name: "Rafiq Hasan",
-          reseller_phone: "01812345678",
-          product_name: "Wireless Over-Ear Studio Headphone",
-          product_sku: "CM-ELC-101",
-          quantity: 1,
-          reseller_price: 1150,
-          selling_price: 1550,
-          delivery_charge: 120,
-          profit: 400,
-          customer_name: "Tanvir Ahmed",
-          customer_phone: "01799887766",
-          customer_address: "House 12, Road 4, Sector 7, Uttara, Dhaka",
-          delivery_area: "Inside Dhaka",
-          status: "pending",
-          courier_code: "",
-          created_at: new Date().toISOString()
-        }
-      ];
-    }
-    withdrawals = JSON.parse(localStorage.getItem("cm_admin_withdrawals") || "[]");
-    resellers = [
-      {
-        id: "usr-1",
-        full_name: "Rafiq Hasan",
-        phone: "01812345678",
-        payment_method: "bKash",
-        role: "reseller",
-        created_at: new Date().toISOString()
-      }
-    ];
-  }
+  <!-- Mobile Top Bar -->
+  <header class="md:hidden bg-[#0d061f] border-b border-purple-500/20 px-4 py-3 flex items-center justify-between z-30">
+    <div class="flex items-center gap-2">
+      <img src="favicon.png" alt="CMR" class="w-8 h-8 object-contain" />
+      <span class="font-bold text-white text-sm">CMR Master Admin</span>
+    </div>
+    <button id="mobile-admin-toggle" class="p-2 rounded-lg bg-white/5 text-purple-300">☰</button>
+  </header>
 
-  // 1. RENDER OVERVIEW
-  function renderOverview() {
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter((o) => o.status === "pending").length;
-    const totalSales = orders.reduce((sum, o) => sum + Number(o.selling_price || 0), 0);
-    const resellerProfit = orders.reduce((sum, o) => sum + Number(o.profit || 0), 0);
-    const pendingPayout = withdrawals
-      .filter((w) => w.status === "pending")
-      .reduce((sum, w) => sum + Number(w.amount || 0), 0);
-    const lowStock = products.filter((p) => Number(p.stock) <= 5).length;
+  <!-- Left Sidebar Navigation -->
+  <aside id="admin-sidebar" class="hidden md:flex flex-col w-64 bg-[#0c061c] border-r border-purple-500/20 p-4 shrink-0 min-h-screen z-40 fixed md:static inset-y-0 left-0">
+    <div class="flex items-center gap-3 pb-6 border-b border-purple-500/20">
+      <img src="favicon.png" alt="CMR" class="w-10 h-10 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
+      <div>
+        <h2 class="text-base font-extrabold text-white leading-tight">Chitro <span class="text-green-400">Mart</span></h2>
+        <span class="text-[10px] tracking-widest text-purple-400 font-mono uppercase">Master Panel</span>
+      </div>
+    </div>
 
-    document.getElementById("stat-total-orders").textContent = totalOrders;
-    document.getElementById("stat-pending-orders-sub").textContent = `${pendingOrders} টি অর্ডার পেন্ডিং`;
-    document.getElementById("stat-total-sales").textContent = `${cfg.CURRENCY}${totalSales}`;
-    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${resellerProfit}`;
-    document.getElementById("stat-pending-payout-sub").textContent = `${cfg.CURRENCY}${pendingPayout} পে-আউট পেন্ডিং`;
-    document.getElementById("stat-total-products").textContent = products.length;
-    document.getElementById("stat-low-stock-sub").textContent = `${lowStock} টি লো স্টক অ্যালার্ট`;
+    <!-- Live Notice Badge / Database Status -->
+    <div class="mt-4 p-2.5 rounded-xl bg-purple-950/40 border border-purple-500/20 text-[11px] flex items-center justify-between">
+      <span class="text-slate-400">DB Status:</span>
+      <span id="admin-db-status" class="font-bold text-emerald-400">Connecting...</span>
+    </div>
 
-    document.getElementById("badge-pending-orders").textContent = pendingOrders;
-    document.getElementById("badge-pending-payouts").textContent = withdrawals.filter(
-      (w) => w.status === "pending"
-    ).length;
-
-    // Quick Recent Orders List
-    const recentEl = document.getElementById("overview-recent-orders");
-    if (recentEl) {
-      if (orders.length === 0) {
-        recentEl.innerHTML = `<p class="text-slate-400 py-3 text-center">এখনো কোনো অর্ডার আসেনি।</p>`;
-      } else {
-        recentEl.innerHTML = orders
-          .slice(0, 5)
-          .map(
-            (o) => `
-            <div class="p-3 rounded-xl bg-purple-950/25 border border-purple-500/20 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="font-mono font-bold text-purple-300">${escapeHtml(o.order_code)}</span>
-                <span class="text-slate-400 mx-2">•</span>
-                <span class="text-white font-medium">${escapeHtml(o.product_name)}</span>
-              </div>
-              <div class="flex items-center gap-3">
-                <span class="text-emerald-400 font-bold">${cfg.CURRENCY}${o.selling_price}</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(o.status)}">
-                  ${o.status.toUpperCase()}
-                </span>
-              </div>
-            </div>
-          `
-          )
-          .join("");
-      }
-    }
-  }
-
-  function getStatusBadge(status) {
-    switch (status) {
-      case "pending":
-        return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
-      case "confirmed":
-        return "bg-blue-500/20 text-blue-300 border border-blue-500/40";
-      case "shipped":
-        return "bg-purple-500/20 text-purple-300 border border-purple-500/40";
-      case "delivered":
-        return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
-      case "cancelled":
-        return "bg-red-500/20 text-red-300 border border-red-500/40";
-      default:
-        return "bg-slate-700 text-slate-200";
-    }
-  }
-
-  // 2. RENDER ORDERS ENGINE
-  function renderOrders() {
-    const listEl = document.getElementById("admin-orders-list");
-    const searchVal = document.getElementById("orders-search-input")?.value.toLowerCase() || "";
-    const statusVal = document.getElementById("orders-status-filter")?.value || "ALL";
-
-    let filtered = [...orders];
-
-    if (statusVal !== "ALL") {
-      filtered = filtered.filter((o) => o.status === statusVal);
-    }
-    if (searchVal.trim() !== "") {
-      filtered = filtered.filter(
-        (o) =>
-          (o.order_code && o.order_code.toLowerCase().includes(searchVal)) ||
-          (o.customer_name && o.customer_name.toLowerCase().includes(searchVal)) ||
-          (o.customer_phone && o.customer_phone.includes(searchVal)) ||
-          (o.reseller_name && o.reseller_name.toLowerCase().includes(searchVal))
-      );
-    }
-
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="p-8 text-center glass-panel rounded-2xl text-slate-400">কোনো অর্ডার পাওয়া যায়নি।</div>`;
-      return;
-    }
-
-    listEl.innerHTML = filtered
-      .map((o) => {
-        const codTotal = Number(o.selling_price) + Number(o.delivery_charge || 120);
-        return `
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-purple-500/25 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-500/15 pb-2.5">
-            <div class="flex items-center gap-2">
-              <span class="font-mono font-bold text-sm text-purple-300 bg-purple-950/60 px-2 py-0.5 rounded border border-purple-500/30">
-                ${escapeHtml(o.order_code)}
-              </span>
-              <span class="text-xs text-slate-400">• ${new Date(o.created_at).toLocaleDateString()}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadge(o.status)}">
-                ${o.status.toUpperCase()}
-              </span>
-              <button onclick="window.openParcelSlip(${o.id})" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-purple-200 border border-purple-500/30 cursor-pointer">
-                🖨️ স্লিপ প্রিন্ট
-              </button>
-            </div>
-          </div>
-
-          <div class="grid sm:grid-cols-3 gap-3 text-xs">
-            <div class="space-y-1">
-              <span class="text-[10px] uppercase font-bold text-slate-400 block">কাস্টমার তথ্য</span>
-              <p class="font-bold text-white">${escapeHtml(o.customer_name)}</p>
-              <p class="text-purple-300">${escapeHtml(o.customer_phone)}</p>
-              <p class="text-slate-400 text-[11px] leading-relaxed">${escapeHtml(o.customer_address)}</p>
-            </div>
-
-            <div class="space-y-1">
-              <span class="text-[10px] uppercase font-bold text-slate-400 block">প্রোডাক্ট ও হিসাব</span>
-              <p class="font-bold text-white">${escapeHtml(o.product_name)} (x${o.quantity})</p>
-              <p class="text-slate-300">হোলসেল রেট: ${cfg.CURRENCY}${o.reseller_price}</p>
-              <p class="text-slate-300">কাস্টমার ডেলিভারি চার্জ: ${cfg.CURRENCY}${o.delivery_charge}</p>
-              <p class="text-emerald-400 font-extrabold text-sm mt-1">ক্যাশ কালেকশন (COD): ${cfg.CURRENCY}${codTotal}</p>
-            </div>
-
-            <div class="space-y-1">
-              <span class="text-[10px] uppercase font-bold text-slate-400 block">রিসেলার ও লাভ</span>
-              <p class="font-bold text-purple-200">${escapeHtml(o.reseller_name || "Direct Reseller")}</p>
-              <p class="text-slate-400">${escapeHtml(o.reseller_phone || "N/A")}</p>
-              <p class="text-emerald-400 font-bold mt-1">রিসেলারের প্রফিট: +${cfg.CURRENCY}${o.profit}</p>
-            </div>
-          </div>
-
-          <!-- Status & Tracking Controls -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-purple-500/15">
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-400">কুরিয়ার ট্র্যাকিং:</span>
-              <input
-                id="tracking-${o.id}"
-                type="text"
-                placeholder="Consignment / Courier Code"
-                value="${escapeHtml(o.courier_code || "")}"
-                class="px-2.5 py-1 rounded-lg bg-[#0a0518] border border-purple-500/30 text-xs text-white outline-none w-44"
-              />
-              <button onclick="window.saveTrackingCode(${o.id})" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-purple-200 border border-purple-500/30 cursor-pointer">
-                Save
-              </button>
-            </div>
-
-            <div class="flex items-center gap-1.5">
-              <button onclick="window.updateOrderStatus(${o.id}, 'confirmed')" class="px-2.5 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 text-xs font-semibold cursor-pointer">
-                Confirm
-              </button>
-              <button onclick="window.updateOrderStatus(${o.id}, 'shipped')" class="px-2.5 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-semibold cursor-pointer">
-                Ship
-              </button>
-              <button onclick="window.updateOrderStatus(${o.id}, 'delivered')" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 text-xs font-semibold cursor-pointer">
-                Delivered
-              </button>
-              <button onclick="window.updateOrderStatus(${o.id}, 'cancelled')" class="px-2.5 py-1 rounded-lg bg-red-600/30 hover:bg-red-600/50 text-red-200 text-xs font-semibold cursor-pointer">
-                Cancel
-              </button>
-            </div>
-          </div>
+    <!-- Navigation Tabs -->
+    <nav class="mt-6 flex-1 space-y-1 text-xs sm:text-sm font-medium">
+      <button data-tab="overview" class="admin-tab-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <span>📊</span><span>Overview Dashboard</span>
+      </button>
+      <button data-tab="orders" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <div class="flex items-center gap-3">
+          <span>📦</span><span>Manage Orders</span>
         </div>
-      `;
-      })
-      .join("");
-  }
+        <span id="badge-pending-orders" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white">0</span>
+      </button>
+      <button data-tab="products" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <span>🛍️</span><span>Products & Stock</span>
+      </button>
+      <button data-tab="withdrawals" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <div class="flex items-center gap-3">
+          <span>💳</span><span>Payout Requests</span>
+        </div>
+        <span id="badge-pending-payouts" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-black">0</span>
+      </button>
+      <button data-tab="resellers" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <span>👥</span><span>Resellers CRM</span>
+      </button>
+      <button data-tab="notice" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <span>📢</span><span>Broadcast Notice</span>
+      </button>
+    </nav>
 
-  // Update Status in Supabase / LocalStorage
-  window.updateOrderStatus = async function (orderId, newStatus) {
-    const sb = window.getSupabaseClient();
-    if (sb) {
-      const { error } = await sb.from("orders").update({ status: newStatus }).eq("id", orderId);
-      if (error) {
-        window.showToast("স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে: " + error.message, "error");
-        return;
-      }
-    }
-    const order = orders.find((o) => o.id === orderId);
-    if (order) order.status = newStatus;
-    localStorage.setItem("cm_admin_orders", JSON.stringify(orders));
-    window.showToast(`অর্ডারটি '${newStatus}' করা হয়েছে!`);
-    renderOverview();
-    renderOrders();
-  };
+    <!-- Bottom Actions -->
+    <div class="pt-4 border-t border-purple-500/20 space-y-2">
+      <a href="index.html" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-purple-300 transition">
+        <span>🏪</span><span>Back to Main Shop</span>
+      </a>
+      <button id="admin-logout-btn" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-xs text-red-200 cursor-pointer transition">
+        <span>🚪</span><span>Admin Sign Out</span>
+      </button>
+    </div>
+  </aside>
 
-  // Save Tracking Code
-  window.saveTrackingCode = async function (orderId) {
-    const code = document.getElementById(`tracking-${orderId}`)?.value.trim() || "";
-    const sb = window.getSupabaseClient();
-    if (sb) {
-      await sb.from("orders").update({ note: "Courier: " + code }).eq("id", orderId);
-    }
-    const order = orders.find((o) => o.id === orderId);
-    if (order) order.courier_code = code;
-    localStorage.setItem("cm_admin_orders", JSON.stringify(orders));
-    window.showToast("কুরিয়ার কোড সংরক্ষিত হয়েছে!");
-  };
+  <!-- Main Content Area -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto max-h-screen">
 
-  // Open Parcel Slip
-  window.openParcelSlip = function (orderId) {
-    const o = orders.find((ord) => ord.id === orderId);
-    if (!o) return;
+    <!-- TAB 1: OVERVIEW DASHBOARD -->
+    <section id="tab-overview" class="admin-tab-content space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-black text-white">Executive Business Overview</h1>
+          <p class="text-xs text-slate-400">রিসেলিং প্ল্যাটফর্মের আজকের লাইভ সার্বিক অবস্থা</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.switchTab('orders')" class="px-4 py-2 rounded-xl purple-gradient-btn text-xs font-bold text-white shadow-lg cursor-pointer">
+            অর্ডার দেখুন →
+          </button>
+          <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-xs font-bold text-emerald-200 cursor-pointer">
+            + নতুন প্রোডাক্ট
+          </button>
+        </div>
+      </div>
 
-    document.getElementById("slip-order-code").textContent = o.order_code;
-    document.getElementById("slip-customer-name").textContent = o.customer_name;
-    document.getElementById("slip-customer-phone").textContent = o.customer_phone;
-    document.getElementById("slip-customer-address").textContent = o.customer_address;
-    document.getElementById("slip-product-name").textContent = o.product_name;
-    document.getElementById("slip-qty").textContent = o.quantity || 1;
-    document.getElementById("slip-area").textContent = o.delivery_area || "Standard";
-    document.getElementById("slip-cod-amount").textContent = `${cfg.CURRENCY}${Number(o.selling_price) + Number(o.delivery_charge || 120)}`;
-    document.getElementById("slip-reseller").textContent = o.reseller_name || "Chitro Mart";
-    document.getElementById("slip-date").textContent = new Date().toLocaleDateString();
+      <!-- Metric Cards Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-panel rounded-2xl p-4 border border-purple-500/25">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span>মোট অর্ডার</span><span>📦</span>
+          </div>
+          <div id="stat-total-orders" class="text-2xl font-extrabold text-white">0</div>
+          <span id="stat-pending-orders-sub" class="text-[11px] text-purple-400 mt-1 block">০ টি পেন্ডিং</span>
+        </div>
 
-    document.getElementById("slip-modal").classList.remove("hidden");
-  };
+        <div class="glass-panel rounded-2xl p-4 border border-purple-500/25">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span>মোট বিক্রয়মূল্য</span><span>৳</span>
+          </div>
+          <div id="stat-total-sales" class="text-2xl font-extrabold text-emerald-400">৳0</div>
+          <span class="text-[11px] text-slate-400 mt-1 block">কাস্টমার কালেকশন</span>
+        </div>
 
-  // 3. RENDER PRODUCTS TABLE
-  function renderProducts() {
-    const table = document.getElementById("admin-products-table");
-    if (!table) return;
+        <div class="glass-panel rounded-2xl p-4 border border-purple-500/25">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span>রিসেলার প্রফিট</span><span>💎</span>
+          </div>
+          <div id="stat-reseller-profit" class="text-2xl font-extrabold text-purple-300">৳0</div>
+          <span id="stat-pending-payout-sub" class="text-[11px] text-amber-400 mt-1 block">৳0 পে-আউট পেন্ডিং</span>
+        </div>
 
-    if (products.length === 0) {
-      table.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-400">কোনো প্রোডাক্ট নেই।</td></tr>`;
-      return;
-    }
+        <div class="glass-panel rounded-2xl p-4 border border-purple-500/25">
+          <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+            <span>লাইভ প্রোডাক্টস</span><span>🛍️</span>
+          </div>
+          <div id="stat-total-products" class="text-2xl font-extrabold text-white">0</div>
+          <span id="stat-low-stock-sub" class="text-[11px] text-red-400 mt-1 block">০ টি লো স্টক</span>
+        </div>
+      </div>
 
-    table.innerHTML = products
-      .map(
-        (p) => `
-        <tr class="hover:bg-purple-950/20 transition">
-          <td class="p-3 flex items-center gap-2.5">
-            <img src="${escapeHtml(p.image_url)}" class="w-9 h-9 rounded-lg object-contain bg-[#160c2e] p-1 border border-purple-500/20" />
-            <span class="font-bold text-white">${escapeHtml(p.name)}</span>
-          </td>
-          <td class="p-3 font-mono text-purple-300">${escapeHtml(p.sku || "N/A")}</td>
-          <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
-          <td class="p-3 font-bold text-white">${cfg.CURRENCY}${p.reseller_price}</td>
-          <td class="p-3 font-bold text-emerald-400">${cfg.CURRENCY}${p.suggested_price || Math.round(p.reseller_price * 1.35)}</td>
-          <td class="p-3 font-semibold ${Number(p.stock) <= 5 ? "text-red-400" : "text-slate-200"}">${p.stock}</td>
-          <td class="p-3">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              p.is_active !== false ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"
-            }">
-              ${p.is_active !== false ? "Active" : "Draft"}
-            </span>
-          </td>
-          <td class="p-3 text-right space-x-1">
-            <button onclick="window.editProduct(${p.id})" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-purple-200 text-xs cursor-pointer">
-              ✏️ Edit
-            </button>
-            <button onclick="window.deleteProduct(${p.id})" class="px-2.5 py-1 rounded bg-red-950/40 hover:bg-red-900/50 text-red-300 text-xs cursor-pointer">
-              🗑️
-            </button>
-          </td>
-        </tr>
-      `
-      )
-      .join("");
-  }
+      <!-- Recent Orders Quick Preview -->
+      <div class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">সর্বশেষ অর্ডারসমূহ</h3>
+          <button onclick="window.switchTab('orders')" class="text-xs text-purple-400 hover:underline">সবগুলো দেখুন →</button>
+        </div>
+        <div id="overview-recent-orders" class="space-y-2 text-xs">
+          <p class="text-slate-400 py-4 text-center">অর্ডার লোড হচ্ছে...</p>
+        </div>
+      </div>
+    </section>
 
-  window.openAddProductModal = function () {
-    document.getElementById("product-form").reset();
-    document.getElementById("prod-id").value = "";
-    document.getElementById("product-modal-title").textContent = "নতুন প্রোডাক্ট যোগ করুন";
-    document.getElementById("product-modal").classList.remove("hidden");
-  };
+    <!-- TAB 2: MANAGE ORDERS (The Core Engine) -->
+    <section id="tab-orders" class="admin-tab-content hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-white">Order Management Pipeline</h2>
+          <p class="text-xs text-slate-400">সাপ্লায়ারকে অর্ডার দেওয়া, কুরিয়ার কোড বসানো ও স্ট্যাটাস আপডেট</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="orders-search-input" type="text" placeholder="Search Code, Phone, Name..." class="px-3 py-2 rounded-xl bg-[#140b2b] border border-purple-500/30 text-xs text-white outline-none w-48 sm:w-64" />
+          <select id="orders-status-filter" class="px-3 py-2 rounded-xl bg-[#140b2b] border border-purple-500/30 text-xs text-white outline-none">
+            <option value="ALL">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
 
-  window.closeProductModal = function () {
-    document.getElementById("product-modal").classList.add("hidden");
-  };
+      <!-- Orders List Container -->
+      <div id="admin-orders-list" class="space-y-3">
+        <p class="text-slate-400 py-10 text-center">অর্ডার তালিকা লোড হচ্ছে...</p>
+      </div>
+    </section>
 
-  window.editProduct = function (prodId) {
-    const p = products.find((x) => x.id === prodId);
-    if (!p) return;
-    document.getElementById("prod-id").value = p.id;
-    document.getElementById("prod-name").value = p.name;
-    document.getElementById("prod-sku").value = p.sku || "";
-    document.getElementById("prod-category").value = p.category || "General";
-    document.getElementById("prod-reseller-price").value = p.reseller_price;
-    document.getElementById("prod-suggested-price").value = p.suggested_price || "";
-    document.getElementById("prod-stock").value = p.stock || 10;
-    document.getElementById("prod-image-url").value = p.image_url || "";
-    document.getElementById("prod-description").value = p.description || "";
-    document.getElementById("prod-is-active").checked = p.is_active !== false;
+    <!-- TAB 3: PRODUCTS & STOCK -->
+    <section id="tab-products" class="admin-tab-content hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-white">Master Catalog & Stock Control</h2>
+          <p class="text-xs text-slate-400">নতুন প্রোডাক্ট আপলোড, দাম ও ইন-স্টক নিয়ন্ত্রণ</p>
+        </div>
+        <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl purple-gradient-btn text-xs font-bold text-white shadow-lg cursor-pointer">
+          + নতুন প্রোডাক্ট যোগ করুন
+        </button>
+      </div>
 
-    document.getElementById("product-modal-title").textContent = "প্রোডাক্ট এডিট করুন";
-    document.getElementById("product-modal").classList.remove("hidden");
-  };
+      <div class="glass-panel rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-purple-950/60 text-purple-200 border-b border-purple-500/25">
+            <tr>
+              <th class="p-3">প্রোডাক্ট</th>
+              <th class="p-3">SKU</th>
+              <th class="p-3">ক্যাটাগরি</th>
+              <th class="p-3">হোলসেল রেট</th>
+              <th class="p-3">সাজেস্টেড রেট</th>
+              <th class="p-3">স্টক</th>
+              <th class="p-3">স্ট্যাটাস</th>
+              <th class="p-3 text-right">অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="admin-products-table" class="divide-y divide-purple-500/10">
+            <tr><td colspan="8" class="text-center py-8 text-slate-400">প্রোডাক্ট লোড হচ্ছে...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-  window.deleteProduct = async function (prodId) {
-    if (!confirm("আপনি কি নিশ্চিতভাবে এই প্রোডাক্টটি মুছে ফেলতে চান?")) return;
-    const sb = window.getSupabaseClient();
-    if (sb) {
-      await sb.from("products").delete().eq("id", prodId);
-    }
-    products = products.filter((p) => p.id !== prodId);
-    window.showToast("প্রোডাক্ট মুছে ফেলা হয়েছে!");
-    renderProducts();
-    renderOverview();
-  };
+    <!-- TAB 4: WITHDRAWALS (Payouts) -->
+    <section id="tab-withdrawals" class="admin-tab-content hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Reseller Payout Requests (বিকাশ/নগদ)</h2>
+        <p class="text-xs text-slate-400">রিসেলারদের লাভের টাকা পাঠানোর পর TrxID বসিয়ে কনফার্ম করুন</p>
+      </div>
 
-  // Product Form Submit Handler
-  document.getElementById("product-form")?.addEventListener("submit", async function (e) {
-    e.preventDefault();
-    const idVal = document.getElementById("prod-id").value;
-    const payload = {
-      name: document.getElementById("prod-name").value.trim(),
-      sku: document.getElementById("prod-sku").value.trim(),
-      category: document.getElementById("prod-category").value,
-      reseller_price: Number(document.getElementById("prod-reseller-price").value),
-      suggested_price: Number(document.getElementById("prod-suggested-price").value) || null,
-      stock: Number(document.getElementById("prod-stock").value),
-      image_url: document.getElementById("prod-image-url").value.trim(),
-      description: document.getElementById("prod-description").value.trim(),
-      is_active: document.getElementById("prod-is-active").checked
-    };
+      <div id="admin-withdrawals-list" class="space-y-3">
+        <p class="text-slate-400 py-10 text-center">উইথড্র রিকোয়েস্ট লোড হচ্ছে...</p>
+      </div>
+    </section>
 
-    const sb = window.getSupabaseClient();
-    if (sb) {
-      if (idVal) {
-        await sb.from("products").update(payload).eq("id", idVal);
-      } else {
-        await sb.from("products").insert([payload]);
-      }
-    }
+    <!-- TAB 5: RESELLERS CRM -->
+    <section id="tab-resellers" class="admin-tab-content hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Registered Resellers CRM</h2>
+        <p class="text-xs text-slate-400">আপনার প্ল্যাটফর্মের সকল রেজিস্টার্ড রিসেলারের তালিকা</p>
+      </div>
 
-    if (idVal) {
-      const idx = products.findIndex((p) => p.id == idVal);
-      if (idx !== -1) products[idx] = { ...products[idx], ...payload };
-    } else {
-      payload.id = Date.now();
-      products.unshift(payload);
-    }
+      <div class="glass-panel rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-purple-950/60 text-purple-200 border-b border-purple-500/25">
+            <tr>
+              <th class="p-3">রিসেলার নাম</th>
+              <th class="p-3">ফোন নম্বর</th>
+              <th class="p-3">পেমেন্ট মেথড</th>
+              <th class="p-3">মোট অর্ডার</th>
+              <th class="p-3">রোল</th>
+              <th class="p-3 text-right">যোগদানের তারিখ</th>
+            </tr>
+          </thead>
+          <tbody id="admin-resellers-table" class="divide-y divide-purple-500/10">
+            <tr><td colspan="6" class="text-center py-8 text-slate-400">রিসেলার ডাটা লোড হচ্ছে...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-    window.closeProductModal();
-    window.showToast("প্রোডাক্ট সফলভাবে সেভ করা হয়েছে!");
-    renderProducts();
-    renderOverview();
-  });
+    <!-- TAB 6: BROADCAST NOTICE -->
+    <section id="tab-notice" class="admin-tab-content hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Broadcast Announcement & Notice</h2>
+        <p class="text-xs text-slate-400">সাইটে রিসেলারদের জন্য গুরুত্বপূর্ণ কোনো নোটিশ বা আপডেট জারি করুন</p>
+      </div>
 
-  // 4. RENDER WITHDRAWALS
-  function renderWithdrawals() {
-    const listEl = document.getElementById("admin-withdrawals-list");
-    if (!listEl) return;
+      <div class="glass-panel rounded-2xl p-6 max-w-xl space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">নোটিশ টেক্সট *</label>
+          <textarea id="notice-text-input" rows="4" placeholder="যেমন: ঈদ উপলক্ষ্যে ঢাকার বাইরের পার্সেল বুকিং আগামীকাল শেষ..." class="w-full px-3 py-2.5 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white text-xs outline-none"></textarea>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="notice-active-checkbox" type="checkbox" checked class="w-4 h-4 accent-purple-600 rounded cursor-pointer" />
+          <label for="notice-active-checkbox" class="text-xs text-slate-300 cursor-pointer">এই নোটিশটি লাইভ সাইটে স্ক্রল হবে</label>
+        </div>
+        <button id="save-notice-btn" class="px-5 py-2.5 rounded-xl purple-gradient-btn text-white text-xs font-bold cursor-pointer">
+          📢 নোটিশ পাবলিশ করুন
+        </button>
+      </div>
+    </section>
 
-    if (withdrawals.length === 0) {
-      listEl.innerHTML = `<div class="p-8 text-center glass-panel rounded-2xl text-slate-400">কোনো পে-আউট রিকোয়েস্ট নেই।</div>`;
-      return;
-    }
+  </main>
 
-    listEl.innerHTML = withdrawals
-      .map(
-        (w) => `
-        <div class="glass-panel rounded-2xl p-4 border border-purple-500/25 flex flex-wrap items-center justify-between gap-3 text-xs">
+  <!-- MODAL: ADD / EDIT PRODUCT -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
+        <h3 id="product-modal-title" class="text-lg font-bold text-white">নতুন প্রোডাক্ট যোগ করুন</h3>
+        <button onclick="window.closeProductModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <form id="product-form" class="space-y-3 text-xs">
+        <input type="hidden" id="prod-id" />
+        
+        <div>
+          <label class="block text-slate-300 mb-1">প্রোডাক্টের নাম *</label>
+          <input id="prod-name" type="text" required placeholder="Wireless Headphone" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-white text-sm">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                w.status === "paid"
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : w.status === "rejected"
-                  ? "bg-red-500/20 text-red-300"
-                  : "bg-amber-500/20 text-amber-300"
-              }">
-                ${w.status.toUpperCase()}
-              </span>
-            </div>
-            <p class="text-slate-400 mt-1">তারিখ: ${new Date(w.created_at).toLocaleDateString()} • Reseller ID: ${escapeHtml(w.reseller_id)}</p>
+            <label class="block text-slate-300 mb-1">SKU / কোড *</label>
+            <input id="prod-sku" type="text" required placeholder="CM-ELC-101" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
           </div>
-
-          <div class="flex items-center gap-4">
-            <span class="text-xl font-extrabold text-emerald-400">${cfg.CURRENCY}${w.amount}</span>
-            ${
-              w.status === "pending"
-                ? `
-              <button onclick="window.payWithdrawal(${w.id})" class="px-3 py-1.5 rounded-xl purple-gradient-btn text-white font-bold cursor-pointer">
-                Approve & Pay
-              </button>
-            `
-                : ""
-            }
+          <div>
+            <label class="block text-slate-300 mb-1">ক্যাটাগরি *</label>
+            <select id="prod-category" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none">
+              <option value="Fashion (Clothes)">Fashion (Clothes)</option>
+              <option value="Shoes & Footwear">Shoes & Footwear)</option>
+              <option value="Bags & Accessories">Bags & Accessories</option>
+              <option value="Electronics & Gadgets">Electronics & Gadgets</option>
+              <option value="Home & Kitchen">Home & Kitchen</option>
+              <option value="Beauty & Personal Care">Beauty & Personal Care</option>
+              <option value="Sports & Fitness">Sports & Fitness</option>
+              <option value="More Products">More Products</option>
+            </select>
           </div>
         </div>
-      `
-      )
-      .join("");
-  }
 
-  window.payWithdrawal = async function (wid) {
-    const trx = prompt("বিকাশ/নগদের TrxID দিন:");
-    if (!trx) return;
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1">হোলসেল রেট (৳) *</label>
+            <input id="prod-reseller-price" type="number" required placeholder="550" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">সাজেস্টেড রেট (৳)</label>
+            <input id="prod-suggested-price" type="number" placeholder="850" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-emerald-300 outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">স্টক পরিমাণ *</label>
+            <input id="prod-stock" type="number" required value="20" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
+          </div>
+        </div>
 
-    const sb = window.getSupabaseClient();
-    if (sb) {
-      await sb.from("withdrawals").update({ status: "paid", admin_note: "TrxID: " + trx }).eq("id", wid);
-    }
-    const w = withdrawals.find((x) => x.id === wid);
-    if (w) w.status = "paid";
-    localStorage.setItem("cm_admin_withdrawals", JSON.stringify(withdrawals));
-    window.showToast("পে-আউট সফলভাবে সম্পন্ন হয়েছে!");
-    renderWithdrawals();
-    renderOverview();
-  };
+        <div>
+          <label class="block text-slate-300 mb-1">ছবির URL (Direct WebP/PNG Link) *</label>
+          <input id="prod-image-url" type="url" required placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
+        </div>
 
-  // 5. RENDER RESELLERS CRM
-  function renderResellers() {
-    const table = document.getElementById("admin-resellers-table");
-    if (!table) return;
+        <div>
+          <label class="block text-slate-300 mb-1">প্রোডাক্টের বিবরণ</label>
+          <textarea id="prod-description" rows="3" placeholder="ফেব্রিক, সাইজ ও অন্যান্য বৈশিষ্ট্য..." class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none"></textarea>
+        </div>
 
-    if (resellers.length === 0) {
-      table.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">কোনো রিসেলার নেই।</td></tr>`;
-      return;
-    }
+        <div class="flex items-center gap-2 pt-1">
+          <input id="prod-is-active" type="checkbox" checked class="w-4 h-4 accent-purple-600 rounded cursor-pointer" />
+          <label for="prod-is-active" class="text-xs text-slate-300 cursor-pointer">সাইটে ইন-স্টক ও সক্রিয় রাখুন</label>
+        </div>
 
-    table.innerHTML = resellers
-      .map((r) => {
-        const orderCount = orders.filter((o) => o.reseller_name === r.full_name).length;
-        return `
-        <tr class="hover:bg-purple-950/20 transition">
-          <td class="p-3 font-bold text-white">${escapeHtml(r.full_name || "Unnamed")}</td>
-          <td class="p-3 text-purple-300 font-mono">${escapeHtml(r.phone || "N/A")}</td>
-          <td class="p-3 text-slate-400">${escapeHtml(r.payment_method || "bKash")}</td>
-          <td class="p-3 font-bold text-emerald-400">${orderCount} টি</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-purple-600/30 text-purple-200">${escapeHtml(r.role || "reseller")}</span></td>
-          <td class="p-3 text-right text-slate-400">${new Date(r.created_at).toLocaleDateString()}</td>
-        </tr>
-      `;
-      })
-      .join("");
-  }
+        <button type="submit" class="w-full py-3 rounded-xl purple-gradient-btn text-white font-bold text-xs cursor-pointer">
+          💾 সেভ করুন
+        </button>
+      </form>
+    </div>
+  </div>
 
-  // 6. NOTICE BROADCAST
-  function loadNotice() {
-    const saved = localStorage.getItem("cm_broadcast_notice") || "";
-    const input = document.getElementById("notice-text-input");
-    if (input) input.value = saved;
-  }
+  <!-- MODAL: PRINTABLE PARCEL SLIP (Label) -->
+  <div id="slip-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
+        <h3 class="text-base font-bold text-white">পার্সেল স্লিপ / কুরিয়ার লেবেল</h3>
+        <button onclick="document.getElementById('slip-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
 
-  document.getElementById("save-notice-btn")?.addEventListener("click", () => {
-    const text = document.getElementById("notice-text-input").value.trim();
-    localStorage.setItem("cm_broadcast_notice", text);
-    window.showToast("নোটিশ সফলভাবে পাবলিশ হয়েছে!");
-  });
+      <!-- Printable Area -->
+      <div id="printable-slip" class="bg-white text-black p-5 rounded-xl border border-dashed border-slate-400 space-y-3 font-sans text-xs">
+        <div class="flex items-center justify-between border-b pb-2">
+          <div>
+            <h4 class="font-black text-sm tracking-tight">Chitro Mart Reselling</h4>
+            <p class="text-[10px] text-slate-600">Merchant Delivery Slip</p>
+          </div>
+          <span id="slip-order-code" class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 border">CM-000000</span>
+        </div>
 
-  // Navigation Setup
-  document.addEventListener("DOMContentLoaded", () => {
-    initAdmin();
+        <div>
+          <span class="text-[10px] uppercase font-bold text-slate-500 block">Deliver To (Customer):</span>
+          <p id="slip-customer-name" class="font-extrabold text-sm"></p>
+          <p id="slip-customer-phone" class="font-bold text-xs mt-0.5"></p>
+          <p id="slip-customer-address" class="text-xs text-slate-700 mt-1 leading-relaxed"></p>
+        </div>
 
-    // Tab buttons
-    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tab = btn.getAttribute("data-tab");
-        window.switchTab(tab);
-      });
-    });
+        <div class="border-t pt-2 grid grid-cols-2 gap-2 text-[11px]">
+          <div>আইটেম: <strong id="slip-product-name"></strong> (x<span id="slip-qty">1</span>)</div>
+          <div>কুরিয়ার এলাকা: <strong id="slip-area"></strong></div>
+          <div class="col-span-2 text-right bg-slate-100 p-2 rounded">
+            কাস্টমার থেকে ক্যাশ কালেকশন (COD): <br />
+            <strong id="slip-cod-amount" class="text-base text-red-600">৳0</strong>
+          </div>
+        </div>
 
-    // Orders Filter / Search
-    document.getElementById("orders-search-input")?.addEventListener("input", renderOrders);
-    document.getElementById("orders-status-filter")?.addEventListener("change", renderOrders);
+        <div class="border-t pt-2 flex justify-between text-[10px] text-slate-500">
+          <span>রিসেলার: <span id="slip-reseller"></span></span>
+          <span>তারিখ: <span id="slip-date"></span></span>
+        </div>
+      </div>
 
-    // Mobile Sidebar
-    document.getElementById("mobile-admin-toggle")?.addEventListener("click", () => {
-      document.getElementById("admin-sidebar").classList.toggle("hidden");
-    });
-  });
-})();
+      <button onclick="window.print()" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs cursor-pointer">
+        🖨️ প্রিন্ট করুন
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+  <!-- Modular Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

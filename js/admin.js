@@ -15,7 +15,12 @@
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
-    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   }
 
   window.showToast = function (msg, type = "success") {
@@ -88,6 +93,7 @@
     loadSupplierVault();
   }
 
+  // Multi-Supplier Vault & Memory Recall
   function saveSupplierVault() {
     const sId = document.getElementById("supplier-vault-select")?.value || "mohasagor";
     const data = {
@@ -95,14 +101,14 @@
       url: document.getElementById("sync-url")?.value,
       key1: document.getElementById("sync-key-1")?.value,
       key2: document.getElementById("sync-key-2")?.value,
-      markupType: document.getElementById("sync-markup-type")?.value,
-      markupVal: document.getElementById("sync-markup-val")?.value,
-      retailProfit: document.getElementById("sync-retail-profit")?.value,
+      commPercent: document.getElementById("sync-comm-percent")?.value,
+      extraPercent: document.getElementById("sync-extra-percent")?.value,
+      minFloor: document.getElementById("sync-min-profit-floor")?.value,
       defaultCat: document.getElementById("sync-default-cat")?.value,
       pageRange: document.getElementById("sync-page-range")?.value
     };
     localStorage.setItem(`cmr_supplier_${sId}`, JSON.stringify(data));
-    window.showToast("সাপ্লায়ারের তথ্য সফলভাবে সেভ হয়েছে!");
+    window.showToast("সাপ্লায়ারের তথ্য ও প্রফিট সেটিংস সেভ হয়েছে!");
   }
 
   function loadSupplierVault() {
@@ -113,9 +119,9 @@
       if (saved.url) document.getElementById("sync-url").value = saved.url;
       if (saved.key1) document.getElementById("sync-key-1").value = saved.key1;
       if (saved.key2) document.getElementById("sync-key-2").value = saved.key2;
-      if (saved.markupType) document.getElementById("sync-markup-type").value = saved.markupType;
-      if (saved.markupVal) document.getElementById("sync-markup-val").value = saved.markupVal;
-      if (saved.retailProfit) document.getElementById("sync-retail-profit").value = saved.retailProfit;
+      if (saved.commPercent) document.getElementById("sync-comm-percent").value = saved.commPercent;
+      if (saved.extraPercent) document.getElementById("sync-extra-percent").value = saved.extraPercent;
+      if (saved.minFloor) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
       if (saved.defaultCat) document.getElementById("sync-default-cat").value = saved.defaultCat;
       if (saved.pageRange) document.getElementById("sync-page-range").value = saved.pageRange;
     } catch (e) { console.warn(e); }
@@ -145,7 +151,7 @@
     if (verifyAlert) {
       if (pendingVerify > 0) {
         verifyAlert.classList.remove("hidden");
-        verifyAlert.innerHTML = `<span>🛡️ <strong>${pendingVerify} জন রিসেলার</strong> প্রোফাইল ভেরিফিকেশনের অপেক্ষায়!</span><button onclick="window.switchTab('resellers')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-black font-bold cursor-pointer">যাচাই করুন →</button>`;
+        verifyAlert.innerHTML = `<span>🛡️ <strong>${pendingVerify} জন রিসেলার</strong> ভেরিফিকেশনের অপেক্ষায়!</span><button onclick="window.switchTab('resellers')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-black font-bold cursor-pointer">যাচাই করুন →</button>`;
       } else verifyAlert.classList.add("hidden");
     }
 
@@ -185,7 +191,7 @@
           <div class="grid sm:grid-cols-3 gap-3">
             <div><span class="text-[10px] text-slate-400 block">কাস্টমার</span><strong class="text-white">${escapeHtml(o.customer_name)}</strong><p class="text-emerald-300">${escapeHtml(o.customer_phone)}</p><p class="text-slate-400">${escapeHtml(o.customer_address)}</p></div>
             <div><span class="text-[10px] text-slate-400 block">পণ্য ও COD</span><strong class="text-white">${escapeHtml(o.product_name)} (x${o.quantity || 1})</strong><p class="text-slate-300">হোলসেল: ${cfg.CURRENCY}${o.reseller_price}</p><p class="text-emerald-400 font-bold">COD মোট: ${cfg.CURRENCY}${cod}</p></div>
-            <div><span class="text-[10px] text-slate-400 block">রিসেলার ও লাভ</span><strong class="text-white">${escapeHtml(o.reseller_name)}</strong><p class="text-slate-400">${escapeHtml(o.reseller_phone)}</p><p class="text-emerald-400 font-bold">লাভ: +${cfg.CURRENCY}${o.profit}</p></div>
+            <div><span class="text-[10px] text-slate-400 block">রিসেলার ও লাভ</span><strong class="text-white">${escapeHtml(o.reseller_name)}</strong><p class="text-slate-400">${escapeHtml(o.reseller_phone)}</p><p class="text-emerald-400 font-bold">মোট লাভ: +${cfg.CURRENCY}${o.profit}</p></div>
           </div>
           <div class="flex flex-wrap justify-end gap-1.5 pt-2 border-t border-emerald-500/15">
             <button onclick="window.updateOrderStatus(${o.id}, 'confirmed')" class="px-2.5 py-1 rounded-lg bg-blue-600/30 text-blue-200 font-semibold cursor-pointer">Confirm</button>
@@ -244,7 +250,6 @@
     renderProducts(); renderOverview();
   };
 
-  // RENDER PRODUCTS WITH LIVE SEARCH FILTER
   function renderProducts() {
     const table = document.getElementById("admin-products-table");
     if (!table) return;
@@ -276,12 +281,12 @@
         <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
         <td class="p-3 font-bold text-white">${cfg.CURRENCY}${p.reseller_price}</td>
         <td class="p-3 font-bold text-emerald-400">${cfg.CURRENCY}${p.suggested_price || Math.round(p.reseller_price * 1.35)}</td>
+        <td class="p-3 font-bold text-teal-300">+${cfg.CURRENCY}${p.commission || 0}</td>
         <td class="p-3">
           <button type="button" onclick="window.toggleProductStock(${p.id}, ${isInStock ? 0 : 20})" class="px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${isInStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/35"}">
             ${isInStock ? "✅ In Stock" : "❌ Stock Out"}
           </button>
         </td>
-        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.is_active ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">${p.is_active ? "Active" : "Draft"}</span></td>
         <td class="p-3 text-right space-x-1 whitespace-nowrap">
           <a href="/product?id=${p.id}" target="_blank" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">🔗 পেজ</a>
           <button onclick="window.editProduct(${p.id})" class="px-2 py-1 rounded bg-white/5 text-emerald-200 cursor-pointer">✏️</button>
@@ -307,6 +312,7 @@
     document.getElementById("product-form").reset();
     document.getElementById("prod-id").value = "";
     document.getElementById("prod-stock").value = "20";
+    document.getElementById("prod-commission").value = "50";
     const gBox = document.getElementById("prod-gallery-urls");
     if (gBox) gBox.value = "";
     document.getElementById("product-modal-title").textContent = "নতুন প্রোডাক্ট যোগ করুন";
@@ -314,6 +320,7 @@
   };
   window.closeProductModal = () => document.getElementById("product-modal").classList.add("hidden");
 
+  // 100% Manual Override Edit Modal
   window.editProduct = function (id) {
     const p = products.find((x) => x.id === id);
     if (!p) return;
@@ -323,13 +330,14 @@
     document.getElementById("prod-category").value = p.category || "Electronics & Gadgets";
     document.getElementById("prod-reseller-price").value = p.reseller_price;
     document.getElementById("prod-suggested-price").value = p.suggested_price || "";
+    document.getElementById("prod-commission").value = p.commission || 0;
     document.getElementById("prod-stock").value = Number(p.stock) > 0 ? "20" : "0";
     document.getElementById("prod-image-url").value = p.image_url || "";
     const gBox = document.getElementById("prod-gallery-urls");
     if (gBox) gBox.value = (Array.isArray(p.images) ? p.images : []).filter((u) => u && u !== p.image_url).join("\n");
     document.getElementById("prod-description").value = p.description || "";
     document.getElementById("prod-is-active").checked = p.is_active !== false;
-    document.getElementById("product-modal-title").textContent = "প্রোডাক্ট এডিট করুন";
+    document.getElementById("product-modal-title").textContent = "প্রোডাক্ট এডিট করুন (Manual Override)";
     document.getElementById("product-modal").classList.remove("hidden");
   };
 
@@ -343,7 +351,6 @@
     renderProducts(); renderOverview();
   };
 
-  // BULK PROFIT ADJUST & BULK ACTIONS
   async function bulkUpdateStock(newStockVal) {
     const ids = Array.from(selectedProductIds).map(Number);
     if (ids.length === 0) return;
@@ -358,7 +365,6 @@
     renderProducts(); renderOverview();
   }
 
-  // API SYNC & AUTO-DETECT
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -404,10 +410,11 @@
     return "Electronics & Gadgets";
   }
 
+  // Dynamic Scaling: Supplier Retail Price = Your Wholesale Price
   function mapAndPriceProducts(rawArr, sourceUrl = "") {
-    const mType = document.getElementById("sync-markup-type").value;
-    const mVal = Number(document.getElementById("sync-markup-val").value || 0);
-    const rProfit = Number(document.getElementById("sync-retail-profit").value || 0);
+    const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 8);
+    const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 20);
+    const minFloor = Number(document.getElementById("sync-min-profit-floor")?.value || 50);
     const chosenCat = document.getElementById("sync-default-cat").value;
     let origin = "";
     try { if (sourceUrl) origin = new URL(sourceUrl).origin; } catch {}
@@ -416,14 +423,19 @@
     const existingNames = new Set(products.map(p => (p.name || "").toLowerCase()));
 
     const mapped = rawArr.map((item, idx) => {
-      const basePrice = Number(item.reseller_price || item.wholesale_price || item.sale_price || item.price || item.regular_price || 0);
-      const wholesale = mType === "percent" ? Math.round(basePrice + (basePrice * mVal) / 100) : Math.round(basePrice + mVal);
-      const suggested = wholesale + rProfit;
+      const supplierRetail = Number(item.customer_price || item.retail_price || item.sale_price || item.regular_price || 0);
+      const supplierCost = Number(item.price || item.reseller_price || item.cost_price || 0);
+      const yourWholesale = supplierRetail > 0 ? supplierRetail : (supplierCost > 0 ? Math.round(supplierCost * 1.5) : 0);
+
+      const commission = Math.round((yourWholesale * commPercent) / 100);
+      const calculatedExtra = Math.round((yourWholesale * extraPercent) / 100);
+      const extraProfit = Math.max(minFloor, calculatedExtra);
+      const suggested = yourWholesale + extraProfit;
+
       const allImgs = extractAllImages(item, origin);
       const name = String(item.name || item.title || item.product_name || "Imported Product");
       const sku = String(item.sku || item.product_code || item.code || "API-" + (item.id || idx + 1));
       const desc = String(item.description || item.short_description || item.details || "").replace(/<[^>]*>?/gm, "").slice(0, 600);
-      
       const assignedCat = autoDetectCategory(name, desc);
 
       return {
@@ -431,9 +443,9 @@
         sku,
         name,
         category: assignedCat,
-        base_price: basePrice,
-        reseller_price: wholesale,
+        reseller_price: yourWholesale,
         suggested_price: suggested,
+        commission: commission,
         stock: Number(item.stock ?? item.quantity ?? item.stock_quantity ?? 20),
         image_url: allImgs[0] || "",
         images: allImgs,
@@ -459,7 +471,7 @@
 
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : chosenCat}`;
+      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : chosenCat} (সাপ্লায়ার রিটেইল প্রাইস সরাসরি হোলসেল রেটে বসেছে)`;
     }
 
     if (fetchedSyncProducts.length === 0) {
@@ -475,7 +487,7 @@
         <img src="${escapeHtml(p.image_url)}" class="w-10 h-10 rounded-lg object-contain bg-[#070b10] p-0.5" />
         <div class="flex-1 min-w-0">
           <p class="font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-emerald-400 text-[10px] ml-1">[${escapeHtml(p.category)}]</span></p>
-          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • রেট: <strong class="text-emerald-400">৳${p.reseller_price}</strong> (Sell: ৳${p.suggested_price})</p>
+          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল: <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong> (কমিশন: +৳${p.commission})</p>
         </div>
       </label>
     `).join("");
@@ -526,7 +538,7 @@
       if (fetchedSyncProducts.length > 0) {
         window.showToast(`${fetchedSyncProducts.length}টি নতুন ইউনিক প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
       } else {
-        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই।", "error");
+        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই (অথবা ফিল্টারের সাথে মিলেনি)।", "error");
       }
     } catch (err) {
       window.showToast("সমস্যা: " + err.message, "error");
@@ -613,9 +625,7 @@
     document.getElementById("orders-status-filter")?.addEventListener("change", renderOrders);
     document.getElementById("resellers-filter")?.addEventListener("change", renderResellers);
 
-    // Live search for products table
     document.getElementById("admin-product-search")?.addEventListener("input", renderProducts);
-
     document.getElementById("supplier-vault-select")?.addEventListener("change", loadSupplierVault);
     document.getElementById("save-supplier-vault-btn")?.addEventListener("click", saveSupplierVault);
 
@@ -628,23 +638,33 @@
     document.getElementById("bulk-instock-btn")?.addEventListener("click", () => bulkUpdateStock(20));
     document.getElementById("bulk-stockout-btn")?.addEventListener("click", () => bulkUpdateStock(0));
 
-    // Bulk Profit Adjust (+/-)
+    // Bulk Profit +/- Adjustment with Absolute Floor Protection
     document.getElementById("bulk-profit-adjust-btn")?.addEventListener("click", async () => {
       const ids = Array.from(selectedProductIds).map(Number);
-      const val = Number(document.getElementById("bulk-profit-val").value || 0);
+      const adjustVal = Number(document.getElementById("bulk-profit-val").value || 0);
       if (ids.length === 0) { window.showToast("কমপক্ষে ১টি প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
       
       const sb = getSupabase();
+      let updatedCount = 0;
+
       for (const id of ids) {
         const p = products.find(x => x.id === id);
         if (p) {
-          const newSugg = Number(p.suggested_price || Math.round(p.reseller_price * 1.35)) + val;
-          if (sb) await sb.from("products").update({ suggested_price: newSugg }).eq("id", id);
-          p.suggested_price = newSugg;
+          const wholesale = Number(p.reseller_price || 0);
+          const currentSuggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
+          // Floor Protection: suggested price can never go below wholesale price!
+          const newSuggested = Math.max(wholesale, currentSuggested + adjustVal);
+          
+          if (sb) {
+            await sb.from("products").update({ suggested_price: newSuggested }).eq("id", id);
+          }
+          p.suggested_price = newSuggested;
+          updatedCount++;
         }
       }
+
       selectedProductIds.clear();
-      window.showToast(`${ids.length}টি প্রোডাক্টের প্রফিট আপডেট হয়েছে!`);
+      window.showToast(`${updatedCount}টি প্রোডাক্টের বিক্রয়মূল্য সফলভাবে আপডেট হয়েছে!`);
       renderProducts();
     });
 
@@ -660,6 +680,7 @@
       renderProducts(); renderOverview();
     });
 
+    // 100% Manual Save / Override
     document.getElementById("product-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const idVal = document.getElementById("prod-id").value;
@@ -668,12 +689,17 @@
       const extraList = extraRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
       const images = [...new Set([mainImg, ...extraList].filter(Boolean))];
 
+      const wholesale = Number(document.getElementById("prod-reseller-price").value);
+      const suggested = Number(document.getElementById("prod-suggested-price").value);
+      const comm = Number(document.getElementById("prod-commission").value || 0);
+
       const payload = {
         name: document.getElementById("prod-name").value.trim(),
         sku: document.getElementById("prod-sku").value.trim(),
         category: document.getElementById("prod-category").value,
-        reseller_price: Number(document.getElementById("prod-reseller-price").value),
-        suggested_price: Number(document.getElementById("prod-suggested-price").value) || null,
+        reseller_price: wholesale,
+        suggested_price: suggested,
+        commission: comm,
         stock: Number(document.getElementById("prod-stock").value),
         image_url: mainImg,
         images: images,
@@ -699,7 +725,7 @@
       } else products.unshift(payload);
 
       window.closeProductModal();
-      window.showToast("প্রোডাক্ট ডাটাবেসে সেভ হয়েছে!");
+      window.showToast("প্রোডাক্ট ডাটাবেসে সফলভাবে সেভ হয়েছে!");
       renderProducts(); renderOverview();
     });
 
@@ -711,7 +737,7 @@
       saveSupplierVault();
     });
 
-    ["sync-url", "sync-key-1", "sync-key-2", "sync-markup-type", "sync-markup-val", "sync-retail-profit", "sync-default-cat", "sync-page-range"].forEach(id => {
+    ["sync-url", "sync-key-1", "sync-key-2", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range"].forEach(id => {
       document.getElementById(id)?.addEventListener("change", saveSupplierVault);
     });
 
@@ -722,7 +748,7 @@
     });
 
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
-      const toImport = fetchedSyncProducts.filter((p) => p.selected && p.image_url).map(({ selected, base_price, ...dbFields }) => dbFields);
+      const toImport = fetchedSyncProducts.filter((p) => p.selected && p.image_url).map(({ selected, ...dbFields }) => dbFields);
       if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি বৈধ প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
       const sb = getSupabase();
       if (!sb) { window.showToast("Supabase কানেক্ট নেই!", "error"); return; }

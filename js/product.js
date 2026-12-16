@@ -13,6 +13,82 @@
   let currentUser = null;
   let currentProfile = null;
 
+  // Smart BD Address Keywords (Sub-areas/Outside checked first!)
+  const OUTSIDE_KEYWORDS = [
+    "savar", "সাভার", "ashulia", "আশুলিয়া", "আশুলিয়া", "dhamrai", "ধামরাই",
+    "keraniganj", "কেরানীগঞ্জ", "কেরানিগঞ্জ", "gazipur", "গাজীপুর", "tongi", "টঙ্গী", "টঙ্গি",
+    "narayanganj", "নারায়ণগঞ্জ", "নারায়ণগঞ্জ", "নারায়নগঞ্জ", "dohar", "দোহার", "nawabganj", "নবাবগঞ্জ",
+    "rupganj", "রূপগঞ্জ", "sonargaon", "সোনারগাঁও", "kaliakoir", "কালিয়াকৈর", "sreepur", "শ্রীপুর",
+    "munshiganj", "মুন্সীগঞ্জ", "manikganj", "মানিকগঞ্জ", "narsingdi", "নরসিংদী",
+    "chattogram", "chittagong", "চট্টগ্রাম", "sylhet", "সিলেট", "rajshahi", "রাজশাহী",
+    "khulna", "খুলনা", "barishal", "barisal", "বরিশাল", "rangpur", "রংপুর",
+    "mymensingh", "ময়মনসিংহ", "ময়মনসিংহ", "cumilla", "comilla", "কুমিল্লা",
+    "bogura", "bogra", "বগুড়া", "বগুড়া", "jashore", "jessore", "যশোর",
+    "cox", "কক্সবাজার", "feni", "ফেনী", "noakhali", "নোয়াখালী", "নোয়াখালী",
+    "tangail", "টাঙ্গাইল", "dinajpur", "দিনাজপুর", "kushtia", "কুষ্টিয়া", "কুষ্টিয়া",
+    "pabna", "পাবনা", "brahmanbaria", "ব্রাহ্মণবাড়িয়া", "sirajganj", "সিরাজগঞ্জ",
+    "faridpur", "ফরিদপুর", "chandpur", "চাঁদপুর", "jamalpur", "জামালপুর"
+  ];
+
+  const DHAKA_CITY_KEYWORDS = [
+    "dhaka", "ঢাকা", "mirpur", "মিরপুর", "uttara", "উত্তরা", "dhanmondi", "ধানমন্ডি",
+    "gulshan", "গুলশান", "banani", "বনানী", "mohammadpur", "মোহাম্মদপুর", "badda", "বাড্ডা",
+    "rampura", "রামপুরা", "motijheel", "মতিঝিল", "farmgate", "ফার্মগেট",
+    "jatrabari", "যাত্রাবাড়ী", "যাত্রাবাড়ি", "khilgaon", "খিলগাঁও",
+    "bashundhara", "basundhara", "বসুন্ধরা", "baridhara", "বারিধারা",
+    "wari", "ওয়ারী", "ওয়ারী", "lalbagh", "lalbag", "লালবাগ", "shyamoli", "শ্যামলী",
+    "kallyanpur", "কল্যাণপুর", "moghbazar", "মগবাজার", "malibagh", "মালিবাগ",
+    "tejgaon", "তেজগাঁও", "kafrul", "কাফরুল", "cantonment", "ক্যান্টনমেন্ট",
+    "shahbag", "শাহবাগ", "new market", "নিউ মার্কেট", "panthapath", "পান্থপথ",
+    "adabor", "আদাবর", "hazaribagh", "হাজারীবাগ", "sutrapur", "সূত্রাপুর",
+    "mugda", "মুগদা", "sabujbag", "সবুজবাগ", "paltan", "পল্টন", "ramna", "রমনা",
+    "nikunja", "নিকুঞ্জ", "khilkhet", "খিলক্ষেত", "kamrangirchar", "কামরাঙ্গীরচর",
+    "demra", "ডেমরা", "banasree", "বনশ্রী", "aftabnagar", "আফতাবনগর", "bosila", "বসিলা",
+    "pallabi", "পল্লবী", "shewrapara", "শেওড়াপাড়া", "kazipara", "কাজীপাড়া", "agargaon", "আগারগাঁও",
+    "mohakhali", "মহাখালী", "kalabagan", "কলাবাগান", "jigatala", "জিগাতলা",
+    "shantinagar", "শান্তিনগর", "kakrail", "কাকরাইল", "banglamotor", "বাংলামোটর",
+    "niketan", "নিকেতন", "turag", "তুরাগ", "dakshinkhan", "দক্ষিণখান", "uttarkhan", "উত্তরখান",
+    "gendaria", "গেন্ডারিয়া", "chawkbazar", "চকবাজার", "kotwali", "কোতোয়ালী", "bangshal", "বংশাল"
+  ];
+
+  function detectDeliveryArea(address) {
+    const txt = (address || "").toLowerCase().trim();
+    if (!txt) return null;
+    if (OUTSIDE_KEYWORDS.some((kw) => txt.includes(kw))) return "Outside Dhaka";
+    if (DHAKA_CITY_KEYWORDS.some((kw) => txt.includes(kw))) return "Inside Dhaka";
+    return "Outside Dhaka";
+  }
+
+  function applyAutoDeliveryHint(addressText) {
+    const areaSelect = document.getElementById("lp-delivery-area");
+    const addrEl = document.getElementById("lp-customer-address");
+    if (!areaSelect || !addrEl) return;
+
+    let hintEl = document.getElementById("lp-auto-delivery-hint");
+    if (!hintEl) {
+      hintEl = document.createElement("p");
+      hintEl.id = "lp-auto-delivery-hint";
+      hintEl.className = "text-[11px] font-semibold mt-1";
+      addrEl.parentNode.appendChild(hintEl);
+    }
+
+    const detected = detectDeliveryArea(addressText);
+    if (!detected) {
+      hintEl.textContent = "";
+      return;
+    }
+
+    areaSelect.value = detected;
+    if (detected === "Inside Dhaka") {
+      hintEl.textContent = `🤖 অটো ডিটেক্ট: ঢাকার ভেতরে (${cfg.CURRENCY}${cfg.DELIVERY_DHAKA})`;
+      hintEl.className = "text-[11px] font-semibold mt-1 text-emerald-400";
+    } else {
+      hintEl.textContent = `🤖 অটো ডিটেক্ট: ঢাকার বাইরে (${cfg.CURRENCY}${cfg.DELIVERY_OUTSIDE})`;
+      hintEl.className = "text-[11px] font-semibold mt-1 text-amber-300";
+    }
+    calculateProfit();
+  }
+
   const FALLBACK_IMG =
     "data:image/svg+xml;charset=UTF-8," +
     encodeURIComponent(
@@ -69,10 +145,7 @@
       `).join("");
 
       thumbs.querySelectorAll("[data-img-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeImgIdx = Number(btn.getAttribute("data-img-idx"));
-          renderGallery();
-        });
+        btn.addEventListener("click", () => { activeImgIdx = Number(btn.getAttribute("data-img-idx")); renderGallery(); });
       });
     } else {
       prevBtn.classList.add("hidden");
@@ -138,12 +211,9 @@
     product = data;
     document.title = `${product.name} | Chitro Mart Reselling`;
 
-    // Combine image_url + images array (unique & clean)
     const rawList = [];
     if (product.image_url) rawList.push(product.image_url);
-    if (Array.isArray(product.images)) {
-      product.images.forEach((u) => { if (u && typeof u === "string") rawList.push(u); });
-    }
+    if (Array.isArray(product.images)) product.images.forEach((u) => { if (u && typeof u === "string") rawList.push(u); });
     gallery = [...new Set(rawList)];
 
     const wholesale = Number(product.reseller_price || 0);
@@ -153,9 +223,17 @@
 
     document.getElementById("lp-category").textContent = product.category || "General";
     document.getElementById("lp-sku").textContent = `SKU: ${product.sku || "CM-" + product.id}`;
+
     const stEl = document.getElementById("lp-stock");
-    stEl.textContent = inStock ? `✅ In Stock (${product.stock})` : "❌ Out of Stock";
-    stEl.className = `px-2.5 py-0.5 rounded-full font-bold ${inStock ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}`;
+    stEl.textContent = inStock ? "✅ In Stock" : "❌ Stock Out";
+    stEl.className = `px-2.5 py-0.5 rounded-full font-bold ${inStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/35"}`;
+
+    const submitBtn = document.getElementById("lp-submit-btn");
+    if (!inStock && submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "❌ Stock Out — বর্তমানে অর্ডার নেওয়া হচ্ছে না";
+      submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+    }
 
     document.getElementById("lp-title").textContent = product.name;
     document.getElementById("lp-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
@@ -181,7 +259,11 @@
     document.getElementById("lp-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("lp-delivery-area")?.addEventListener("change", calculateProfit);
 
-    // Download All Photos
+    // Auto Delivery Charge Detector on Address Typing
+    document.getElementById("lp-customer-address")?.addEventListener("input", (e) => {
+      applyAutoDeliveryHint(e.target.value);
+    });
+
     document.getElementById("lp-download-all")?.addEventListener("click", async () => {
       if (gallery.length === 0) return;
       showToast(`${gallery.length}টি ছবি ডাউনলোড শুরু হচ্ছে...`);
@@ -194,13 +276,10 @@
           a.href = url; a.download = `${product.sku || "product"}-${i + 1}.png`;
           document.body.appendChild(a); a.click(); a.remove();
           URL.revokeObjectURL(url);
-        } catch {
-          window.open(gallery[i], "_blank");
-        }
+        } catch { window.open(gallery[i], "_blank"); }
       }
     });
 
-    // Copy Post Text
     document.getElementById("lp-copy-text")?.addEventListener("click", () => {
       if (!product) return;
       const suggested = Number(product.suggested_price || Math.round(product.reseller_price * 1.35));
@@ -208,15 +287,14 @@
       navigator.clipboard.writeText(text).then(() => showToast("মার্কেটিং পোস্ট কপি হয়েছে!"));
     });
 
-    // Copy Landing Page Link
     document.getElementById("lp-copy-link")?.addEventListener("click", () => {
       navigator.clipboard.writeText(window.location.href).then(() => showToast("ল্যান্ডিং পেজ লিংক কপি হয়েছে!"));
     });
 
-    // Submit Order from Landing Page
     document.getElementById("lp-order-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!product) return;
+      if (Number(product.stock) <= 0) { showToast("এই প্রোডাক্টটি বর্তমানে Stock Out!", "error"); return; }
 
       if (!currentUser) {
         showToast("অর্ডার করতে আগে Login বা Sign Up করুন!", "error");
@@ -266,6 +344,8 @@
       showToast(`অর্ডার ${payload.order_code} সফলভাবে জমা হয়েছে!`);
       document.getElementById("lp-order-form").reset();
       document.getElementById("lp-selling-price").value = Number(product.suggested_price || Math.round(product.reseller_price * 1.35));
+      const hintEl = document.getElementById("lp-auto-delivery-hint");
+      if (hintEl) hintEl.textContent = "";
       calculateProfit();
     });
   });

@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Master Admin Panel | Chitro Mart Reselling</title>
   
-  <!-- Browser Tab Icon (Favicon) -->
   <link rel="icon" type="image/png" href="/favicon.png" />
-  
-  <!-- Tailwind CSS & Styles -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css" />
   
@@ -47,13 +44,11 @@
       </div>
     </div>
 
-    <!-- Live Database Status -->
     <div class="mt-4 p-2.5 rounded-xl bg-purple-950/40 border border-purple-500/20 text-[11px] flex items-center justify-between">
       <span class="text-slate-400">DB Status:</span>
-      <span id="admin-db-status" class="font-bold text-emerald-400">Connecting...</span>
+      <span id="admin-db-status" class="font-bold text-emerald-400">Supabase Live</span>
     </div>
 
-    <!-- Navigation Tabs -->
     <nav class="mt-6 flex-1 space-y-1 text-xs sm:text-sm font-medium">
       <button data-tab="overview" class="admin-tab-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
         <span>📊</span><span>Overview Dashboard</span>
@@ -76,19 +71,12 @@
       <button data-tab="resellers" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
         <span>👥</span><span>Resellers CRM</span>
       </button>
-      <button data-tab="notice" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
-        <span>📢</span><span>Broadcast Notice</span>
-      </button>
     </nav>
 
-    <!-- Bottom Actions -->
-    <div class="pt-4 border-t border-purple-500/20 space-y-2">
+    <div class="pt-4 border-t border-purple-500/20">
       <a href="/index.html" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-purple-300 transition">
         <span>🏪</span><span>Back to Main Shop</span>
       </a>
-      <button id="admin-logout-btn" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-xs text-red-200 cursor-pointer transition">
-        <span>🚪</span><span>Admin Sign Out</span>
-      </button>
     </div>
   </aside>
 
@@ -100,7 +88,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-black text-white">Executive Business Overview</h1>
-          <p class="text-xs text-slate-400">রিসেলিং প্ল্যাটফর্মের আজকের লাইভ সার্বিক অবস্থা</p>
+          <p class="text-xs text-slate-400">রিসেলিং প্ল্যাটফর্মের লাইভ সার্বিক অবস্থা</p>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="window.switchTab('orders')" class="px-4 py-2 rounded-xl purple-gradient-btn text-xs font-bold text-white shadow-lg cursor-pointer">
@@ -112,7 +100,6 @@
         </div>
       </div>
 
-      <!-- Metric Cards Grid -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="glass-panel rounded-2xl p-4 border border-purple-500/25">
           <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
@@ -147,41 +134,26 @@
         </div>
       </div>
 
-      <!-- Recent Orders Quick Preview -->
       <div class="glass-panel rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold text-white">সর্বশেষ অর্ডারসমূহ</h3>
           <button onclick="window.switchTab('orders')" class="text-xs text-purple-400 hover:underline">সবগুলো দেখুন →</button>
         </div>
         <div id="overview-recent-orders" class="space-y-2 text-xs">
-          <p class="text-slate-400 py-4 text-center">অর্ডার লোড হচ্ছে...</p>
+          <p class="text-slate-400 py-4 text-center">এখনো কোনো অর্ডার আসেনি।</p>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: MANAGE ORDERS (The Core Engine) -->
+    <!-- TAB 2: MANAGE ORDERS -->
     <section id="tab-orders" class="admin-tab-content hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-extrabold text-white">Order Management Pipeline</h2>
-          <p class="text-xs text-slate-400">সাপ্লায়ারকে অর্ডার দেওয়া, কুরিয়ার কোড বসানো ও স্ট্যাটাস আপডেট</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="orders-search-input" type="text" placeholder="Search Code, Phone, Name..." class="px-3 py-2 rounded-xl bg-[#140b2b] border border-purple-500/30 text-xs text-white outline-none w-48 sm:w-64" />
-          <select id="orders-status-filter" class="px-3 py-2 rounded-xl bg-[#140b2b] border border-purple-500/30 text-xs text-white outline-none">
-            <option value="ALL">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="shipped">Shipped</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Order Management Pipeline</h2>
+        <p class="text-xs text-slate-400">সাপ্লায়ারকে অর্ডার দেওয়া ও কুরিয়ার স্ট্যাটাস আপডেট</p>
       </div>
 
-      <!-- Orders List Container -->
       <div id="admin-orders-list" class="space-y-3">
-        <p class="text-slate-400 py-10 text-center">অর্ডার তালিকা লোড হচ্ছে...</p>
+        <p class="text-slate-400 py-10 text-center">কোনো অর্ডার পাওয়া যায়নি।</p>
       </div>
     </section>
 
@@ -212,21 +184,19 @@
             </tr>
           </thead>
           <tbody id="admin-products-table" class="divide-y divide-purple-500/10">
-            <tr><td colspan="8" class="text-center py-8 text-slate-400">প্রোডাক্ট লোড হচ্ছে...</td></tr>
+            <tr><td colspan="8" class="text-center py-8 text-slate-400">লোড হচ্ছে...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- TAB 4: WITHDRAWALS (Payouts) -->
+    <!-- TAB 4: WITHDRAWALS -->
     <section id="tab-withdrawals" class="admin-tab-content hidden space-y-4">
       <div>
         <h2 class="text-xl font-extrabold text-white">Reseller Payout Requests (বিকাশ/নগদ)</h2>
-        <p class="text-xs text-slate-400">রিসেলারদের লাভের টাকা পাঠানোর পর TrxID বসিয়ে কনফার্ম করুন</p>
       </div>
-
       <div id="admin-withdrawals-list" class="space-y-3">
-        <p class="text-slate-400 py-10 text-center">উইথড্র রিকোয়েস্ট লোড হচ্ছে...</p>
+        <p class="text-slate-400 py-10 text-center">কোনো পে-আউট রিকোয়েস্ট নেই।</p>
       </div>
     </section>
 
@@ -234,9 +204,7 @@
     <section id="tab-resellers" class="admin-tab-content hidden space-y-4">
       <div>
         <h2 class="text-xl font-extrabold text-white">Registered Resellers CRM</h2>
-        <p class="text-xs text-slate-400">আপনার প্ল্যাটফর্মের সকল রেজিস্টার্ড রিসেলারের তালিকা</p>
       </div>
-
       <div class="glass-panel rounded-2xl overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead class="bg-purple-950/60 text-purple-200 border-b border-purple-500/25">
@@ -246,35 +214,13 @@
               <th class="p-3">পেমেন্ট মেথড</th>
               <th class="p-3">মোট অর্ডার</th>
               <th class="p-3">রোল</th>
-              <th class="p-3 text-right">যোগদানের তারিখ</th>
+              <th class="p-3 text-right">তারিখ</th>
             </tr>
           </thead>
           <tbody id="admin-resellers-table" class="divide-y divide-purple-500/10">
-            <tr><td colspan="6" class="text-center py-8 text-slate-400">রিসেলার ডাটা লোড হচ্ছে...</td></tr>
+            <tr><td colspan="6" class="text-center py-8 text-slate-400">কোনো রিসেলার নেই।</td></tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <!-- TAB 6: BROADCAST NOTICE -->
-    <section id="tab-notice" class="admin-tab-content hidden space-y-4">
-      <div>
-        <h2 class="text-xl font-extrabold text-white">Broadcast Announcement & Notice</h2>
-        <p class="text-xs text-slate-400">সাইটে রিসেলারদের জন্য গুরুত্বপূর্ণ কোনো নোটিশ বা আপডেট জারি করুন</p>
-      </div>
-
-      <div class="glass-panel rounded-2xl p-6 max-w-xl space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">নোটিশ টেক্সট *</label>
-          <textarea id="notice-text-input" rows="4" placeholder="যেমন: ঈদ উপলক্ষ্যে ঢাকার বাইরের পার্সেল বুকিং আগামীকাল শেষ..." class="w-full px-3 py-2.5 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white text-xs outline-none"></textarea>
-        </div>
-        <div class="flex items-center gap-2">
-          <input id="notice-active-checkbox" type="checkbox" checked class="w-4 h-4 accent-purple-600 rounded cursor-pointer" />
-          <label for="notice-active-checkbox" class="text-xs text-slate-300 cursor-pointer">এই নোটিশটি লাইভ সাইটে স্ক্রল হবে</label>
-        </div>
-        <button id="save-notice-btn" class="px-5 py-2.5 rounded-xl purple-gradient-btn text-white text-xs font-bold cursor-pointer">
-          📢 নোটিশ পাবলিশ করুন
-        </button>
       </div>
     </section>
 
@@ -332,13 +278,13 @@
         </div>
 
         <div>
-          <label class="block text-slate-300 mb-1">ছবির URL (Direct WebP/PNG Link) *</label>
+          <label class="block text-slate-300 mb-1">ছবির লিঙ্ক (Direct Image Link) *</label>
           <input id="prod-image-url" type="url" required placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
         </div>
 
         <div>
-          <label class="block text-slate-300 mb-1">প্রোডাক্টের বিবরণ</label>
-          <textarea id="prod-description" rows="3" placeholder="ফেব্রিক, সাইজ ও অন্যান্য বৈশিষ্ট্য..." class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none"></textarea>
+          <label class="block text-slate-300 mb-1">প্রোডাক্ট বিবরণ</label>
+          <textarea id="prod-description" rows="3" placeholder="বিবরণ লিখুন..." class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none"></textarea>
         </div>
 
         <div class="flex items-center gap-2 pt-1">
@@ -347,25 +293,24 @@
         </div>
 
         <button type="submit" class="w-full py-3 rounded-xl purple-gradient-btn text-white font-bold text-xs cursor-pointer">
-          💾 সেভ করুন
+          💾 ডাটাবেসে সেভ করুন
         </button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: PRINTABLE PARCEL SLIP (Label) -->
+  <!-- MODAL: PRINTABLE PARCEL SLIP -->
   <div id="slip-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
-        <h3 class="text-base font-bold text-white">পার্সেল স্লিপ / কুরিয়ার লেবেল</h3>
+        <h3 class="text-base font-bold text-white">পার্সেল স্লিপ</h3>
         <button onclick="document.getElementById('slip-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
       </div>
 
-      <!-- Printable Area -->
       <div id="printable-slip" class="bg-white text-black p-5 rounded-xl border border-dashed border-slate-400 space-y-3 font-sans text-xs">
         <div class="flex items-center justify-between border-b pb-2">
           <div>
-            <h4 class="font-black text-sm tracking-tight">Chitro Mart Reselling</h4>
+            <h4 class="font-black text-sm">Chitro Mart Reselling</h4>
             <p class="text-[10px] text-slate-600">Merchant Delivery Slip</p>
           </div>
           <span id="slip-order-code" class="font-mono font-bold text-xs bg-slate-100 px-2 py-0.5 border">CM-000000</span>
@@ -382,7 +327,7 @@
           <div>আইটেম: <strong id="slip-product-name"></strong> (x<span id="slip-qty">1</span>)</div>
           <div>কুরিয়ার এলাকা: <strong id="slip-area"></strong></div>
           <div class="col-span-2 text-right bg-slate-100 p-2 rounded">
-            কাস্টমার থেকে ক্যাশ কালেকশন (COD): <br />
+            ক্যাশ কালেকশন (COD): <br />
             <strong id="slip-cod-amount" class="text-base text-red-600">৳0</strong>
           </div>
         </div>
@@ -399,27 +344,11 @@
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
-  <!-- 1. Direct Inlined Config (Never Fails, No 404) -->
-  <script>
-    window.APP_CONFIG = {
-      SITE_NAME: "Chitro Mart Reselling",
-      SHORT_NAME: "Chitro Mart",
-      WHATSAPP_NUMBER: "8801767068529",
-      DELIVERY_DHAKA: 70,
-      DELIVERY_OUTSIDE: 120,
-      CURRENCY: "৳",
-      SUPABASE_URL: "https://dhskoggzazqroylpugua.supabase.co",
-      SUPABASE_ANON_KEY: "sb_publishable_gCPTfM_glcPpQuIB2-U2ww_u_zVy1DB"
-    };
-  </script>
-
-  <!-- 2. Supabase Official Library -->
+  <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  
-  <!-- 3. Admin Engine -->
+  <script src="/js/config.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

@@ -100,11 +100,13 @@
       url: document.getElementById("sync-url")?.value,
       key1: document.getElementById("sync-key-1")?.value,
       key2: document.getElementById("sync-key-2")?.value,
+      minAdminProfit: document.getElementById("sync-min-admin-profit")?.value || 100,
       commPercent: document.getElementById("sync-comm-percent")?.value,
       extraPercent: document.getElementById("sync-extra-percent")?.value,
       minFloor: document.getElementById("sync-min-profit-floor")?.value,
       defaultCat: document.getElementById("sync-default-cat")?.value,
-      pageRange: document.getElementById("sync-page-range")?.value
+      pageRange: document.getElementById("sync-page-range")?.value,
+      skipLowMargin: document.getElementById("sync-skip-low-margin")?.checked
     };
     localStorage.setItem(`cmr_supplier_${sId}`, JSON.stringify(data));
     if (!silent) window.showToast("সাপ্লায়ারের তথ্য ও প্রফিট সেটিংস সেভ হয়েছে!");
@@ -118,26 +120,43 @@
       if (saved.url) document.getElementById("sync-url").value = saved.url;
       if (saved.key1) document.getElementById("sync-key-1").value = saved.key1;
       if (saved.key2) document.getElementById("sync-key-2").value = saved.key2;
+      if (saved.minAdminProfit) document.getElementById("sync-min-admin-profit").value = saved.minAdminProfit;
       if (saved.commPercent) document.getElementById("sync-comm-percent").value = saved.commPercent;
       if (saved.extraPercent) document.getElementById("sync-extra-percent").value = saved.extraPercent;
       if (saved.minFloor) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
       if (saved.defaultCat) document.getElementById("sync-default-cat").value = saved.defaultCat;
       if (saved.pageRange) document.getElementById("sync-page-range").value = saved.pageRange;
+      if (typeof saved.skipLowMargin === "boolean") document.getElementById("sync-skip-low-margin").checked = saved.skipLowMargin;
     } catch (e) { console.warn(e); }
   }
 
+  // 1. OVERVIEW
   function renderOverview() {
     const pendingOrders = orders.filter((o) => o.status === "pending").length;
     const pendingVerify = resellers.filter((r) => r.verification_status === "pending").length;
     const pendingPayouts = withdrawals.filter((w) => w.status === "pending");
     const totalSales = orders.reduce((s, o) => s + Number(o.selling_price || 0), 0);
-    const totalProfit = orders.reduce((s, o) => s + Number(o.profit || 0), 0);
+    const totalResellerProfit = orders.reduce((s, o) => s + Number(o.profit || 0), 0);
     const stockOutCount = products.filter((p) => Number(p.stock) <= 0).length;
+
+    // Calculate Admin Net Profit across all delivered/active orders
+    let totalAdminNetProfit = 0;
+    orders.forEach((o) => {
+      if (o.status !== "cancelled") {
+        const matched = products.find((p) => (o.product_id && p.id === o.product_id) || (o.product_sku && p.sku === o.product_sku));
+        const wholesale = Number(o.reseller_price || 0);
+        const supplierCost = matched && Number(matched.supplier_price) > 0 ? Number(matched.supplier_price) * Number(o.quantity || 1) : 0;
+        const commission = matched && Number(matched.commission) > 0 ? Number(matched.commission) * Number(o.quantity || 1) : 0;
+        const net = Math.max(0, wholesale - supplierCost - commission);
+        totalAdminNetProfit += net;
+      }
+    });
 
     document.getElementById("stat-total-orders").textContent = orders.length;
     document.getElementById("stat-pending-orders-sub").textContent = `${pendingOrders} টি পেন্ডিং`;
+    document.getElementById("stat-admin-net-profit").textContent = `${cfg.CURRENCY}${totalAdminNetProfit}`;
     document.getElementById("stat-total-sales").textContent = `${cfg.CURRENCY}${totalSales}`;
-    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${totalProfit}`;
+    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${totalResellerProfit}`;
     document.getElementById("stat-pending-payout-sub").textContent = `${cfg.CURRENCY}${pendingPayouts.reduce((s, w) => s + Number(w.amount || 0), 0)} পেন্ডিং`;
     document.getElementById("stat-total-products").textContent = products.length;
     document.getElementById("stat-low-stock-sub").textContent = `${stockOutCount} টি Stock Out`;
@@ -154,6 +173,14 @@
       } else verifyAlert.classList.add("hidden");
     }
 
+    const payoutAlert = document.getElementById("overview-pending-payout-alert");
+    if (payoutAlert) {
+      if (pendingPayouts.length > 0) {
+        payoutAlert.classList.remove("hidden");
+        payoutAlert.innerHTML = `<span>💳 <strong>${pendingPayouts.length}টি উইথড্র রিকোয়েস্ট</strong> জমা হয়েছে (মোট ৳${pendingPayouts.reduce((s, w) => s + Number(w.amount || 0), 0)})!</span><button onclick="window.switchTab('withdrawals')" class="px-3.5 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">টাকা পাঠান →</button>`;
+      } else payoutAlert.classList.add("hidden");
+    }
+
     const recentEl = document.getElementById("overview-recent-orders");
     if (recentEl) {
       recentEl.innerHTML = orders.length === 0
@@ -161,12 +188,16 @@
         : orders.slice(0, 5).map((o) => `
           <div class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex flex-wrap items-center justify-between gap-2">
             <div><span class="font-mono font-bold text-emerald-300">${escapeHtml(o.order_code)}</span> • <span class="text-white">${escapeHtml(o.product_name)}</span></div>
-            <div class="flex items-center gap-3"><strong class="text-emerald-400">${cfg.CURRENCY}${o.selling_price}</strong><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(o.status)}">${(o.status || "pending").toUpperCase()}</span></div>
+            <div class="flex items-center gap-3">
+              <strong class="text-emerald-400">${cfg.CURRENCY}${o.selling_price}</strong>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(o.status)}">${(o.status || "pending").toUpperCase()}</span>
+            </div>
           </div>
         `).join("");
     }
   }
 
+  // 2. ORDERS & WALLET CREDIT TRIGGER
   function renderOrders() {
     const listEl = document.getElementById("admin-orders-list");
     if (!listEl) return;
@@ -179,7 +210,10 @@
     listEl.innerHTML = filtered.map((o) => {
       const cod = Number(o.selling_price || 0) + Number(o.delivery_charge || 120);
       const matched = products.find((p) => (o.product_id && p.id === o.product_id) || (o.product_sku && p.sku === o.product_sku));
+      const wholesale = Number(o.reseller_price || 0);
       const supplierCost = matched && Number(matched.supplier_price) > 0 ? Number(matched.supplier_price) * Number(o.quantity || 1) : 0;
+      const commission = matched && Number(matched.commission) > 0 ? Number(matched.commission) * Number(o.quantity || 1) : 0;
+      const adminNet = Math.max(0, wholesale - supplierCost - commission);
 
       return `
         <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
@@ -191,20 +225,32 @@
             </div>
           </div>
           <div class="grid sm:grid-cols-3 gap-3">
-            <div><span class="text-[10px] text-slate-400 block">কাস্টমার</span><strong class="text-white">${escapeHtml(o.customer_name)}</strong><p class="text-emerald-300">${escapeHtml(o.customer_phone)}</p><p class="text-slate-400">${escapeHtml(o.customer_address)}</p></div>
             <div>
-              <span class="text-[10px] text-slate-400 block">পণ্য ও হিসাব</span>
+              <span class="text-[10px] text-slate-400 block">কাস্টমার</span>
+              <strong class="text-white">${escapeHtml(o.customer_name)}</strong>
+              <p class="text-emerald-300">${escapeHtml(o.customer_phone)}</p>
+              <p class="text-slate-400">${escapeHtml(o.customer_address)}</p>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 block">পণ্য ও কেনা হিসাব</span>
               <strong class="text-white">${escapeHtml(o.product_name)} (x${o.quantity || 1})</strong>
-              <p class="text-slate-300">হোলসেল: ${cfg.CURRENCY}${o.reseller_price}</p>
-              ${supplierCost > 0 ? `<p class="text-amber-300 font-semibold">🔒 সাপ্লায়ার কেনা: ${cfg.CURRENCY}${supplierCost}</p>` : ""}
+              <p class="text-slate-300">হোলসেল রেট: ${cfg.CURRENCY}${wholesale}</p>
+              ${supplierCost > 0 ? `<p class="text-amber-300">🔒 সাপ্লায়ার কেনা: ${cfg.CURRENCY}${supplierCost}</p>` : ""}
               <p class="text-emerald-400 font-bold">COD মোট: ${cfg.CURRENCY}${cod}</p>
             </div>
-            <div><span class="text-[10px] text-slate-400 block">রিসেলার ও লাভ</span><strong class="text-white">${escapeHtml(o.reseller_name)}</strong><p class="text-slate-400">${escapeHtml(o.reseller_phone)}</p><p class="text-emerald-400 font-bold">রিসেলার লাভ: +${cfg.CURRENCY}${o.profit}</p></div>
+            <div>
+              <span class="text-[10px] text-slate-400 block">প্রফিট শেয়ারিং</span>
+              <p class="text-white">রিসেলার: <strong>${escapeHtml(o.reseller_name)}</strong></p>
+              <p class="text-emerald-400 font-bold">রিসেলার লাভ: +${cfg.CURRENCY}${o.profit}</p>
+              <p class="text-amber-300 font-black mt-0.5">💰 আপনার নিট লাভ: +${cfg.CURRENCY}${adminNet}</p>
+            </div>
           </div>
           <div class="flex flex-wrap justify-end gap-1.5 pt-2 border-t border-emerald-500/15">
             <button onclick="window.updateOrderStatus(${o.id}, 'confirmed')" class="px-2.5 py-1 rounded-lg bg-blue-600/30 text-blue-200 font-semibold cursor-pointer">Confirm</button>
             <button onclick="window.updateOrderStatus(${o.id}, 'shipped')" class="px-2.5 py-1 rounded-lg bg-cyan-600/30 text-cyan-200 font-semibold cursor-pointer">Ship</button>
-            <button onclick="window.updateOrderStatus(${o.id}, 'delivered')" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 text-emerald-200 font-semibold cursor-pointer">Delivered</button>
+            <button onclick="window.updateOrderStatus(${o.id}, 'delivered')" class="px-3 py-1 rounded-lg brand-btn text-white font-bold cursor-pointer">
+              ✅ Delivered (ওয়ালেটে যোগ)
+            </button>
             <button onclick="window.updateOrderStatus(${o.id}, 'cancelled')" class="px-2.5 py-1 rounded-lg bg-red-600/30 text-red-200 font-semibold cursor-pointer">Cancel</button>
           </div>
         </div>
@@ -214,10 +260,18 @@
 
   window.updateOrderStatus = async function (orderId, newStatus) {
     const sb = getSupabase();
-    if (sb) { const { error } = await sb.from("orders").update({ status: newStatus }).eq("id", orderId); if (error) { window.showToast(error.message, "error"); return; } }
+    if (sb) {
+      const { error } = await sb.from("orders").update({ status: newStatus }).eq("id", orderId);
+      if (error) { window.showToast(error.message, "error"); return; }
+    }
     const ord = orders.find((o) => o.id === orderId);
     if (ord) ord.status = newStatus;
-    window.showToast(`অর্ডার '${newStatus}' হয়েছে!`);
+
+    if (newStatus === "delivered") {
+      window.showToast(`অর্ডারটি Delivered হয়েছে এবং রিসেলারের ওয়ালেটে ৳${ord?.profit || 0} লাভ জমা হয়েছে!`);
+    } else {
+      window.showToast(`অর্ডার স্ট্যাটাস '${newStatus}' করা হয়েছে!`);
+    }
     renderOverview(); renderOrders();
   };
 
@@ -258,6 +312,7 @@
     renderProducts(); renderOverview();
   };
 
+  // 3. PRODUCTS TABLE WITH NET PROFIT & LIVE DETECTOR
   function renderProducts() {
     const table = document.getElementById("admin-products-table");
     if (!table) return;
@@ -278,7 +333,12 @@
       const imgCnt = Array.isArray(p.images) && p.images.length > 0 ? p.images.length : 1;
       const isChecked = selectedProductIds.has(String(p.id));
       const isInStock = Number(p.stock) > 0;
+      const wholesale = Number(p.reseller_price || 0);
       const supCost = Number(p.supplier_price || 0);
+      const commission = Number(p.commission || 0);
+      const adminNet = Math.max(0, wholesale - supCost - commission);
+      const isLowProfit = supCost > 0 && adminNet < 100;
+
       return `
       <tr class="hover:bg-white/5 ${isChecked ? "bg-emerald-950/25" : ""}">
         <td class="p-3"><input type="checkbox" data-prod-id="${p.id}" ${isChecked ? "checked" : ""} class="prod-row-cb w-4 h-4 accent-emerald-500 cursor-pointer" /></td>
@@ -289,11 +349,17 @@
         <td class="p-3 font-mono text-emerald-300">${escapeHtml(p.sku || "N/A")}</td>
         <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
         <td class="p-3">
-          <span class="font-bold text-white block">${cfg.CURRENCY}${p.reseller_price}</span>
-          ${supCost > 0 ? `<span class="text-[10px] text-amber-300 block">🔒 কেনা: ${cfg.CURRENCY}${supCost}</span>` : ""}
+          <span class="font-bold text-white block">${cfg.CURRENCY}${wholesale}</span>
+          ${supCost > 0 ? `<span class="text-[10px] text-slate-400 block">কেনা: ৳${supCost}</span>` : ""}
         </td>
-        <td class="p-3 font-bold text-emerald-400">${cfg.CURRENCY}${p.suggested_price || Math.round(p.reseller_price * 1.35)}</td>
-        <td class="p-3 font-bold text-teal-300">+${cfg.CURRENCY}${p.commission || 0}</td>
+        <td class="p-3">
+          <span class="font-bold text-emerald-400 block">${cfg.CURRENCY}${p.suggested_price || Math.round(wholesale * 1.35)}</span>
+          <span class="text-[10px] text-teal-300 block">কমিশন: +৳${commission}</span>
+        </td>
+        <td class="p-3">
+          <strong class="${isLowProfit ? "text-amber-400" : "text-emerald-300"} block font-black text-sm">+${cfg.CURRENCY}${adminNet}</strong>
+          ${isLowProfit ? `<span class="text-[9px] text-amber-400 font-semibold block">⚠️ &lt;১০০৳ লাভ</span>` : `<span class="text-[9px] text-slate-500 block">সুরক্ষিত লাভ</span>`}
+        </td>
         <td class="p-3">
           <button type="button" onclick="window.toggleProductStock(${p.id}, ${isInStock ? 0 : 20})" class="px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${isInStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/35"}">
             ${isInStock ? "✅ In Stock" : "❌ Stock Out"}
@@ -320,14 +386,50 @@
     updateBulkBar();
   }
 
+  // Live Modal Profit Calculator & ৳100 Loss Protector
+  function updateModalProfitDetector() {
+    const box = document.getElementById("prod-profit-detector-box");
+    if (!box) return;
+    const supCost = Number(document.getElementById("prod-supplier-price")?.value || 0);
+    const wholesale = Number(document.getElementById("prod-reseller-price")?.value || 0);
+    const suggested = Number(document.getElementById("prod-suggested-price")?.value || 0);
+    const comm = Number(document.getElementById("prod-commission")?.value || 0);
+
+    const adminNet = wholesale - supCost - comm;
+    const resellerExtra = Math.max(0, suggested - wholesale);
+    const resellerTotal = comm + resellerExtra;
+
+    if (adminNet < 100) {
+      box.className = "p-3 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs space-y-1";
+      box.innerHTML = `
+        <div class="flex justify-between font-bold">
+          <span>⚠️ আপনার নিট লাভ: <strong class="text-amber-300">৳${adminNet}</strong> (লক্ষ্যমাত্রা: ৳১০০)</span>
+          <span>রিসেলার আয়: <strong>৳${resellerTotal}</strong></span>
+        </div>
+        <p class="text-[10px] text-amber-300">টিপস: নিজের লাভ অন্তত ৳১০০ রাখতে হোলসেল রেট কিছুটা বাড়ান অথবা রিসেলার কমিশন কমান।</p>
+      `;
+    } else {
+      box.className = "p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs space-y-1";
+      box.innerHTML = `
+        <div class="flex justify-between font-bold">
+          <span>✅ আপনার নিট লাভ: <strong class="text-emerald-300">৳${adminNet}</strong></span>
+          <span>রিসেলারের মোট আয়: <strong class="text-teal-300">৳${resellerTotal}</strong></span>
+        </div>
+        <p class="text-[10px] text-slate-300">সাপ্লায়ার বিল ৳${supCost} এবং কমিশন ৳${comm} বাদ দিয়ে ৳${adminNet} আপনার পকেটে থাকবে।</p>
+      `;
+    }
+  }
+
   window.openAddProductModal = function () {
     document.getElementById("product-form").reset();
     document.getElementById("prod-id").value = "";
-    document.getElementById("prod-stock").value = "20";
+    document.getElementById("prod-supplier-price").value = "0";
     document.getElementById("prod-commission").value = "50";
+    document.getElementById("prod-stock").value = "20";
     const gBox = document.getElementById("prod-gallery-urls");
     if (gBox) gBox.value = "";
     document.getElementById("product-modal-title").textContent = "নতুন প্রোডাক্ট যোগ করুন";
+    updateModalProfitDetector();
     document.getElementById("product-modal").classList.remove("hidden");
   };
   window.closeProductModal = () => document.getElementById("product-modal").classList.add("hidden");
@@ -339,6 +441,7 @@
     document.getElementById("prod-name").value = p.name;
     document.getElementById("prod-sku").value = p.sku || "";
     document.getElementById("prod-category").value = p.category || "Electronics & Gadgets";
+    document.getElementById("prod-supplier-price").value = p.supplier_price || 0;
     document.getElementById("prod-reseller-price").value = p.reseller_price;
     document.getElementById("prod-suggested-price").value = p.suggested_price || "";
     document.getElementById("prod-commission").value = p.commission || 0;
@@ -349,6 +452,7 @@
     document.getElementById("prod-description").value = p.description || "";
     document.getElementById("prod-is-active").checked = p.is_active !== false;
     document.getElementById("product-modal-title").textContent = "প্রোডাক্ট এডিট করুন (Manual Override)";
+    updateModalProfitDetector();
     document.getElementById("product-modal").classList.remove("hidden");
   };
 
@@ -376,6 +480,7 @@
     renderProducts(); renderOverview();
   }
 
+  // Multi-Supplier API Extraction & Dynamic Price Scaling
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -421,28 +526,49 @@
     return "Electronics & Gadgets";
   }
 
-  // Direct Mapping: API `price` -> Reseller Wholesale | API `sale_price` -> Private Admin Supplier Cost
   function extractDirectPrices(item) {
     const wholesale = Number(item.price || item.customer_price || item.regular_price || 0);
     const supplierCost = Number(item.sale_price || item.reseller_price || item.cost_price || wholesale);
     return { wholesale, supplierCost };
   }
 
+  // Dynamic Scaling with ৳100 Loss Protector
   function mapAndPriceProducts(rawArr, sourceUrl = "") {
+    const minAdminProfit = Number(document.getElementById("sync-min-admin-profit")?.value || 100);
     const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 10);
-    const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 10);
+    const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 25);
     const minFloor = Number(document.getElementById("sync-min-profit-floor")?.value || 50);
     const chosenCat = document.getElementById("sync-default-cat").value;
+    const skipLowMargin = document.getElementById("sync-skip-low-margin")?.checked;
     let origin = "";
     try { if (sourceUrl) origin = new URL(sourceUrl).origin; } catch {}
 
     const existingSkus = new Set(products.map(p => (p.sku || "").toLowerCase()));
     const existingNames = new Set(products.map(p => (p.name || "").toLowerCase()));
 
-    return rawArr.map((item, idx) => {
-      const { wholesale, supplierCost } = extractDirectPrices(item);
+    const mapped = [];
 
-      const commission = Math.round((wholesale * commPercent) / 100);
+    rawArr.forEach((item, idx) => {
+      let { wholesale, supplierCost } = extractDirectPrices(item);
+      if (wholesale <= 0) return;
+
+      // 1. Commission Calculation
+      let commission = Math.round((wholesale * commPercent) / 100);
+
+      // 2. Admin Net Profit check
+      let adminNetProfit = wholesale - supplierCost - commission;
+
+      // 3. Loss Protector: If admin profit < minAdminProfit (৳100)
+      if (adminNetProfit < minAdminProfit) {
+        if (skipLowMargin) {
+          return; // Skip this product to protect admin from low profit
+        } else {
+          // Adjust wholesale price to guarantee ৳100 profit
+          wholesale = supplierCost + minAdminProfit + commission;
+          adminNetProfit = minAdminProfit;
+        }
+      }
+
       const calculatedExtra = Math.round((wholesale * extraPercent) / 100);
       const extraProfit = Math.max(minFloor, calculatedExtra);
       const suggested = wholesale + extraProfit;
@@ -453,7 +579,11 @@
       const desc = String(item.description || item.short_description || item.details || "").replace(/<[^>]*>?/gm, "").slice(0, 600);
       const assignedCat = autoDetectCategory(name, desc);
 
-      return {
+      if (!allImgs[0]) return;
+      if (chosenCat !== "ALL" && assignedCat !== chosenCat) return;
+      if (existingSkus.has(sku.toLowerCase()) || existingNames.has(name.toLowerCase())) return;
+
+      mapped.push({
         selected: true,
         sku,
         name,
@@ -462,19 +592,16 @@
         supplier_price: supplierCost,
         suggested_price: suggested,
         commission: commission,
+        admin_net: adminNetProfit,
         stock: Number(item.stock ?? item.quantity ?? item.stock_quantity ?? 20),
-        image_url: allImgs[0] || "",
+        image_url: allImgs[0],
         images: allImgs,
         description: desc,
         is_active: true
-      };
-    }).filter((p) => {
-      if (!p.name || p.reseller_price <= 0) return false;
-      if (!p.image_url) return false;
-      if (chosenCat !== "ALL" && p.category !== chosenCat) return false;
-      if (existingSkus.has(p.sku.toLowerCase()) || existingNames.has(p.name.toLowerCase())) return false;
-      return true;
+      });
     });
+
+    return mapped;
   }
 
   function renderSyncPreview() {
@@ -485,12 +612,12 @@
 
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)} • সরাসরি API 'price' থেকে হোলসেল রেট সেট হয়েছে`;
+      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)} • আপনার নিট লাভ ন্যূনতম ৳১০০ সুরক্ষিত রাখা হয়েছে`;
     }
 
     if (fetchedSyncProducts.length === 0) {
       area.classList.add("hidden");
-      window.showToast("এই ফিল্টারে নতুন কোনো প্রোডাক্ট পাওয়া যায়নি!", "error");
+      window.showToast("এই ফিল্টারে কোনো লাভজনক নতুন প্রোডাক্ট পাওয়া যায়নি (যেগুলোর নিট লাভ ৳১০০ বা তার বেশি)!", "error");
       return;
     }
 
@@ -501,8 +628,12 @@
         <img src="${escapeHtml(p.image_url)}" class="w-11 h-11 rounded-lg object-contain bg-[#070b10] p-0.5 shrink-0" />
         <div class="flex-1 min-w-0 space-y-1">
           <p class="font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-emerald-400 text-[10px] ml-1">[${escapeHtml(p.category)}]</span></p>
-          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল (রিসেলার): <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong> (কমিশন: +৳${p.commission})</p>
-          <p class="text-[10px] text-amber-300 font-semibold">🔒 আপনার কেনা দাম (শুধু অ্যাডমিন দেখবে): ৳${p.supplier_price}</p>
+          <p class="text-[11px] text-slate-300">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল: <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong></p>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[10px]">
+            <span class="text-amber-300 font-bold bg-amber-950/40 px-2 py-0.5 rounded border border-amber-400/30">💰 আমার নিট লাভ: +৳${p.admin_net}</span>
+            <span class="text-teal-300 font-semibold bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30">🎁 রিসেলার কমিশন: +৳${p.commission}</span>
+            <span class="text-slate-400">🔒 সাপ্লায়ার কেনা: ৳${p.supplier_price}</span>
+          </div>
         </div>
       </label>
     `).join("");
@@ -551,9 +682,9 @@
       fetchedSyncProducts = mapAndPriceProducts(allFetchedRaw, url);
       renderSyncPreview();
       if (fetchedSyncProducts.length > 0) {
-        window.showToast(`${fetchedSyncProducts.length}টি নতুন ইউনিক প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
+        window.showToast(`${fetchedSyncProducts.length}টি লাভজনক ইউনিক প্রোডাক্ট লোড হয়েছে!`);
       } else {
-        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই (অথবা ফিল্টারের সাথে মিলেনি)।", "error");
+        window.showToast("কোনো প্রোডাক্ট পাওয়া যায়নি যার নিট লাভ ৳১০০ বা তার বেশি।", "error");
       }
     } catch (err) {
       window.showToast("সমস্যা: " + err.message, "error");
@@ -562,6 +693,7 @@
     }
   }
 
+  // 4. RESELLERS & CRM
   function renderResellers() {
     const listEl = document.getElementById("admin-resellers-list");
     if (!listEl) return;
@@ -600,26 +732,54 @@
     renderOverview(); renderResellers();
   };
 
+  // 5. WITHDRAWALS (WALLET PAYOUT APPROVAL)
   function renderWithdrawals() {
     const listEl = document.getElementById("admin-withdrawals-list");
     if (!listEl) return;
     if (withdrawals.length === 0) { listEl.innerHTML = `<div class="p-8 text-center glass-panel rounded-2xl text-slate-400 text-xs">কোনো পে-আউট রিকোয়েস্ট নেই।</div>`; return; }
-    listEl.innerHTML = withdrawals.map((w) => `
+
+    listEl.innerHTML = withdrawals.map((w) => {
+      const matchedReseller = resellers.find((r) => r.id === w.reseller_id);
+      const rName = matchedReseller?.full_name || "Reseller";
+      const rEmail = matchedReseller?.email || "";
+
+      return `
       <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div><strong class="text-white text-sm">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</strong><span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(w.status)}">${w.status.toUpperCase()}</span><p class="text-slate-400 mt-1">${new Date(w.created_at).toLocaleDateString()} ${w.admin_note ? "• " + escapeHtml(w.admin_note) : ""}</p></div>
-        <div class="flex items-center gap-3"><strong class="text-xl text-emerald-400">${cfg.CURRENCY}${w.amount}</strong>${w.status === "pending" ? `<button onclick="window.processWithdrawal(${w.id}, 'paid')" class="px-3 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">✅ Pay</button><button onclick="window.processWithdrawal(${w.id}, 'rejected')" class="px-3 py-1.5 rounded-xl bg-red-600/30 text-red-200 font-bold cursor-pointer">Reject</button>` : ""}</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <strong class="text-white text-sm">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</strong>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(w.status)}">${w.status.toUpperCase()}</span>
+          </div>
+          <p class="text-slate-300 mt-1">রিসেলার: <strong>${escapeHtml(rName)}</strong> (${escapeHtml(rEmail)})</p>
+          <p class="text-slate-400 text-[11px]">${new Date(w.created_at).toLocaleDateString()} ${w.admin_note ? "• " + escapeHtml(w.admin_note) : ""}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <strong class="text-xl text-emerald-400">${cfg.CURRENCY}${w.amount}</strong>
+          ${w.status === "pending" ? `
+            <button onclick="window.processWithdrawal(${w.id}, 'paid')" class="px-3.5 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">
+              ✅ Approve & Pay
+            </button>
+            <button onclick="window.processWithdrawal(${w.id}, 'rejected')" class="px-3 py-1.5 rounded-xl bg-red-600/30 hover:bg-red-600/50 text-red-200 font-bold cursor-pointer">
+              Reject
+            </button>
+          ` : ""}
+        </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
   }
 
   window.processWithdrawal = async function (wid, status) {
-    const note = status === "paid" ? prompt("বিকাশ/নগদ TrxID লিখুন:") : prompt("বাতিলের কারণ লিখুন:");
+    const note = status === "paid" ? prompt("বিকাশ/নগদের TrxID লিখুন:") : prompt("বাতিল করার কারণ লিখুন:");
     if (note === null) return;
     const sb = getSupabase();
-    if (sb) { const { error } = await sb.from("withdrawals").update({ status, admin_note: note }).eq("id", wid); if (error) { window.showToast(error.message, "error"); return; } }
+    if (sb) {
+      const { error } = await sb.from("withdrawals").update({ status, admin_note: note }).eq("id", wid);
+      if (error) { window.showToast(error.message, "error"); return; }
+    }
     const w = withdrawals.find((x) => x.id === wid);
     if (w) { w.status = status; w.admin_note = note; }
-    window.showToast(`উইথড্র '${status}' হয়েছে!`);
+    window.showToast(`উইথড্র '${status}' সম্পন্ন হয়েছে!`);
     renderOverview(); renderWithdrawals();
   };
 
@@ -703,6 +863,11 @@
       renderProducts(); renderOverview();
     });
 
+    // Real-time Loss Detector on Modal Inputs
+    ["prod-supplier-price", "prod-reseller-price", "prod-suggested-price", "prod-commission"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("input", updateModalProfitDetector);
+    });
+
     document.getElementById("product-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const idVal = document.getElementById("prod-id").value;
@@ -711,6 +876,7 @@
       const extraList = extraRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
       const images = [...new Set([mainImg, ...extraList].filter(Boolean))];
 
+      const supplierCost = Number(document.getElementById("prod-supplier-price").value || 0);
       const wholesale = Number(document.getElementById("prod-reseller-price").value);
       const suggested = Number(document.getElementById("prod-suggested-price").value);
       const comm = Number(document.getElementById("prod-commission").value || 0);
@@ -719,6 +885,7 @@
         name: document.getElementById("prod-name").value.trim(),
         sku: document.getElementById("prod-sku").value.trim(),
         category: document.getElementById("prod-category").value,
+        supplier_price: supplierCost,
         reseller_price: wholesale,
         suggested_price: suggested,
         commission: comm,
@@ -759,7 +926,7 @@
       saveSupplierVault(true);
     });
 
-    ["sync-url", "sync-key-1", "sync-key-2", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range"].forEach((id) => {
+    ["sync-url", "sync-key-1", "sync-key-2", "sync-min-admin-profit", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range", "sync-skip-low-margin"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", () => saveSupplierVault(true));
     });
 
@@ -772,9 +939,9 @@
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
       const toImport = fetchedSyncProducts
         .filter((p) => p.selected && p.image_url)
-        .map(({ selected, ...dbFields }) => dbFields);
+        .map(({ selected, admin_net, ...dbFields }) => dbFields);
 
-      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি বৈধ প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
+      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি লাভজনক প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
       const sb = getSupabase();
       if (!sb) { window.showToast("Supabase কানেক্ট নেই!", "error"); return; }
 
@@ -785,7 +952,7 @@
 
       if (error) { window.showToast("ইমপোর্ট সমস্যা: " + error.message, "error"); return; }
       products = [...(data || toImport), ...products];
-      window.showToast(`অভিনন্দন! ${toImport.length}টি প্রোডাক্ট আপনার সাইটে লাইভ হয়ে গেছে!`);
+      window.showToast(`অভিনন্দন! ${toImport.length}টি লাভজনক প্রোডাক্ট লাইভ হয়েছে!`);
       document.getElementById("sync-preview-area").classList.add("hidden");
       renderProducts(); renderOverview(); window.switchTab("products");
     });

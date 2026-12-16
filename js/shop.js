@@ -248,6 +248,16 @@
     return new Set(list).size || 1;
   }
 
+  function getProductProfitStats(p) {
+    const wholesale = Number(p.reseller_price || 0);
+    const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
+    const commission = Number(p.commission || 0);
+    const commPct = wholesale > 0 ? Math.round((commission / wholesale) * 100) : 0;
+    const extraProfit = Math.max(0, suggested - wholesale);
+    const totalProfit = commission + extraProfit;
+    return { wholesale, suggested, commission, commPct, extraProfit, totalProfit };
+  }
+
   function renderProducts() {
     const grid = document.getElementById("products-grid");
     const countEl = document.getElementById("products-count");
@@ -256,15 +266,16 @@
 
     let filtered = [...allProducts];
     if (currentCategory !== "ALL") filtered = filtered.filter((p) => p.category === currentCategory);
-    if (offersOnly) filtered = filtered.filter((p) => Number(p.suggested_price || 0) > Number(p.reseller_price || 0));
+    if (offersOnly) filtered = filtered.filter((p) => getProductProfitStats(p).totalProfit > 0);
     if (currentSearch.trim() !== "") {
       const q = currentSearch.toLowerCase();
       filtered = filtered.filter((p) => (p.name && p.name.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q)));
     }
 
-    if (currentSort === "price-low") filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
-    else if (currentSort === "profit-high") {
-      filtered.sort((a, b) => Number(b.suggested_price || b.reseller_price * 1.35) - Number(b.reseller_price) - (Number(a.suggested_price || a.reseller_price * 1.35) - Number(a.reseller_price)));
+    if (currentSort === "price-low") {
+      filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
+    } else if (currentSort === "profit-high") {
+      filtered.sort((a, b) => getProductProfitStats(b).totalProfit - getProductProfitStats(a).totalProfit);
     }
 
     if (labelEl) labelEl.textContent = currentCategory === "ALL" ? (offersOnly ? "🔥 Hot Reseller Offers" : "All Wholesale Products") : currentCategory;
@@ -283,9 +294,7 @@
     }
 
     grid.innerHTML = filtered.map((p) => {
-      const wholesale = Number(p.reseller_price || 0);
-      const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
-      const estProfit = Math.max(0, suggested - wholesale);
+      const { wholesale, suggested, commission, commPct, extraProfit, totalProfit } = getProductProfitStats(p);
       const inStock = Number(p.stock) > 0;
       const imgCount = getImgCount(p);
       const landingUrl = `/product?id=${p.id}`;
@@ -308,14 +317,29 @@
               <p class="text-[10px] font-medium text-emerald-400 truncate">${escapeHtml(p.category || "General")}</p>
               <a href="${landingUrl}" class="block text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 hover:text-emerald-300">${escapeHtml(p.name)}</a>
               
-              <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5">
-                <div>
-                  <span class="text-[9px] text-slate-400 block">Wholesale</span>
-                  <span class="text-sm sm:text-base font-extrabold text-white">${cfg.CURRENCY}${wholesale}</span>
+              <!-- Full Live Profit Breakdown Box -->
+              <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/25 space-y-1.5 text-[10px] sm:text-xs">
+                <div class="flex items-center justify-between border-b border-emerald-500/15 pb-1">
+                  <div>
+                    <span class="text-[9px] text-slate-400 block">হোলসেল</span>
+                    <strong class="text-xs sm:text-sm font-extrabold text-white">${cfg.CURRENCY}${wholesale}</strong>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[9px] text-slate-400 block">বিক্রয়মূল্য</span>
+                    <strong class="text-xs sm:text-sm font-extrabold text-emerald-300">${cfg.CURRENCY}${suggested}</strong>
+                  </div>
                 </div>
-                <div class="sm:text-right">
-                  <span class="text-[9px] text-slate-400 hidden sm:block">Est. Profit</span>
-                  <span class="text-[10px] sm:text-xs font-bold text-emerald-400">+${cfg.CURRENCY}${estProfit} লাভ</span>
+                <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-300">
+                  <span>🎁 কমিশন (${commPct}%):</span>
+                  <strong class="text-emerald-400">+${cfg.CURRENCY}${commission}</strong>
+                </div>
+                <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-300">
+                  <span>📈 বিক্রয় লাভ:</span>
+                  <strong class="text-teal-300">+${cfg.CURRENCY}${extraProfit}</strong>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-emerald-500/20 text-[11px] sm:text-xs font-extrabold text-emerald-300">
+                  <span>💎 মোট লাভ:</span>
+                  <span class="bg-emerald-500/20 px-1.5 py-0.5 rounded text-emerald-300 border border-emerald-400/30">${cfg.CURRENCY}${totalProfit}</span>
                 </div>
               </div>
             </div>
@@ -339,7 +363,7 @@
   window.copyProductDetails = function (productId) {
     const p = allProducts.find((x) => x.id === productId);
     if (!p) return;
-    const suggested = Number(p.suggested_price || Math.round(p.reseller_price * 1.35));
+    const { suggested } = getProductProfitStats(p);
     const text = `🔥 ${p.name}\n📌 কোড: ${p.sku || p.id}\n💰 দাম: মাত্র ${suggested} টাকা\n📝 ${p.description || ""}\n🚚 ৬৪ জেলায় ক্যাশ অন ডেলিভারি!\n📩 অর্ডার করতে ইনবক্স করুন।`;
     navigator.clipboard.writeText(text).then(() => window.showToast("পোস্ট টেক্সট কপি হয়েছে!"), () => window.showToast("কপি করতে সমস্যা হয়েছে!", "error"));
   };
@@ -395,13 +419,18 @@
     if (!p) return;
     if (Number(p.stock) <= 0) { window.showToast("এই প্রোডাক্টটি বর্তমানে Stock Out!", "error"); return; }
     activeOrderProduct = p;
-    const wholesale = Number(p.reseller_price || 0);
-    const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
+    const { wholesale, suggested } = getProductProfitStats(p);
 
     document.getElementById("order-product-name").textContent = p.name;
     document.getElementById("order-product-sku").textContent = `SKU: ${p.sku || "N/A"} • Wholesale: ${cfg.CURRENCY}${wholesale}`;
     document.getElementById("order-qty").value = qty;
-    document.getElementById("order-selling-price").value = suggested * qty;
+
+    const sellInput = document.getElementById("order-selling-price");
+    if (sellInput) {
+      sellInput.value = suggested * qty;
+      sellInput.readOnly = true;
+      sellInput.classList.add("opacity-90", "cursor-not-allowed");
+    }
 
     const hintEl = document.getElementById("order-auto-delivery-hint");
     if (hintEl) hintEl.textContent = "";
@@ -425,19 +454,27 @@
   function calculateProfit() {
     if (!activeOrderProduct) return;
     const qty = Math.max(1, Number(document.getElementById("order-qty").value || 1));
-    const totalWholesale = Number(activeOrderProduct.reseller_price || 0) * qty;
+    const { wholesale, suggested, commission, extraProfit } = getProductProfitStats(activeOrderProduct);
+
+    const totalWholesale = wholesale * qty;
+    const sellingPrice = suggested * qty;
+    const totalComm = commission * qty;
+    const totalExtra = extraProfit * qty;
+    const totalProfit = totalComm + totalExtra;
+
+    const sellInput = document.getElementById("order-selling-price");
+    if (sellInput) sellInput.value = sellingPrice;
+
     const area = document.getElementById("order-delivery-area").value;
     const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
-    const sellingPrice = Number(document.getElementById("order-selling-price").value || 0);
-    const netProfit = sellingPrice - totalWholesale;
 
     document.getElementById("calc-wholesale").textContent = `${cfg.CURRENCY}${totalWholesale}`;
     document.getElementById("calc-delivery").textContent = `${cfg.CURRENCY}${deliveryCharge}`;
     document.getElementById("calc-customer-total").textContent = `${cfg.CURRENCY}${sellingPrice + deliveryCharge}`;
 
     const profitEl = document.getElementById("calc-profit");
-    profitEl.textContent = `${cfg.CURRENCY}${netProfit}`;
-    profitEl.className = netProfit > 0 ? "text-lg font-extrabold text-emerald-400" : "text-lg font-extrabold text-red-400";
+    profitEl.textContent = `${cfg.CURRENCY}${totalProfit} (কমিশন ৳${totalComm} + বিক্রয় ৳${totalExtra})`;
+    profitEl.className = "text-xs sm:text-sm font-extrabold text-emerald-400";
   }
 
   async function handleOrderSubmit(e) {
@@ -456,13 +493,14 @@
     }
 
     const qty = Math.max(1, Number(document.getElementById("order-qty").value || 1));
-    const totalWholesale = Number(activeOrderProduct.reseller_price || 0) * qty;
-    const sellingPrice = Number(document.getElementById("order-selling-price").value || 0);
+    const { wholesale, suggested, commission, extraProfit } = getProductProfitStats(activeOrderProduct);
+
+    const totalWholesale = wholesale * qty;
+    const sellingPrice = suggested * qty;
+    const totalProfit = (commission + extraProfit) * qty;
+
     const area = document.getElementById("order-delivery-area").value;
     const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
-    const profit = sellingPrice - totalWholesale;
-
-    if (profit <= 0) { window.showToast("বিক্রয়মূল্য অবশ্যই পাইকারি দামের চেয়ে বেশি হতে হবে!", "error"); return; }
 
     const payload = {
       order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
@@ -476,7 +514,7 @@
       reseller_price: totalWholesale,
       selling_price: sellingPrice,
       delivery_charge: deliveryCharge,
-      profit: profit,
+      profit: totalProfit,
       customer_name: document.getElementById("order-customer-name").value.trim(),
       customer_phone: document.getElementById("order-customer-phone").value.trim(),
       customer_address: document.getElementById("order-customer-address").value.trim(),
@@ -534,14 +572,8 @@
 
     document.getElementById("close-order-modal")?.addEventListener("click", () => document.getElementById("order-modal").classList.add("hidden"));
     document.getElementById("order-qty")?.addEventListener("input", calculateProfit);
-    document.getElementById("order-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("order-delivery-area")?.addEventListener("change", calculateProfit);
-
-    // Auto Delivery Charge Detector on Address Typing
-    document.getElementById("order-customer-address")?.addEventListener("input", (e) => {
-      applyAutoDeliveryHint(e.target.value);
-    });
-
+    document.getElementById("order-customer-address")?.addEventListener("input", (e) => applyAutoDeliveryHint(e.target.value));
     document.getElementById("order-form")?.addEventListener("submit", handleOrderSubmit);
   }
 

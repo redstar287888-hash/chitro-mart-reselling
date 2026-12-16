@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>Product Landing Page | Chitro Mart Reselling</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="min-h-screen bg-[#070b10] text-slate-100 flex flex-col pb-20 md:pb-0">
+
+  <!-- Sticky Header -->
+  <header class="bg-[#0a1018]/95 backdrop-blur-md border-b border-emerald-500/20 px-4 py-3 sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <a href="/index.html" class="flex items-center gap-2">
+        <img src="/favicon.png" alt="CMR" class="w-9 h-9 object-contain" />
+        <div class="leading-tight">
+          <div class="text-base font-extrabold text-white">Chitro <span class="text-emerald-400">Mart</span></div>
+          <div class="text-[9px] tracking-[0.2em] uppercase text-slate-400">Reselling</div>
+        </div>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/index.html" class="px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-emerald-500/25 text-xs font-semibold text-emerald-300">
+          ← সব প্রোডাক্ট
+        </a>
+        <div id="lp-nav-auth">
+          <a href="/dashboard.html" class="px-3.5 py-1.5 rounded-full brand-btn text-white text-xs font-bold">Login</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8">
+
+    <!-- Loading State -->
+    <div id="lp-loading" class="text-center py-20 glass-panel rounded-3xl">
+      <p class="text-3xl mb-2 animate-pulse">🛍️</p>
+      <p class="text-sm text-slate-300 font-semibold">প্রোডাক্টের ল্যান্ডিং পেজ লোড হচ্ছে...</p>
+    </div>
+
+    <!-- Not Found State -->
+    <div id="lp-not-found" class="hidden text-center py-20 glass-panel rounded-3xl px-4 space-y-3">
+      <p class="text-4xl">🔍</p>
+      <h1 class="text-xl font-extrabold text-white">প্রোডাক্টটি পাওয়া যায়নি</h1>
+      <p class="text-xs text-slate-400">লিঙ্কটি ভুল হতে পারে অথবা প্রোডাক্টটি বর্তমানে স্টকে নেই।</p>
+      <a href="/index.html" class="inline-block px-6 py-2.5 rounded-full brand-btn text-white text-xs font-bold">সব প্রোডাক্ট দেখুন →</a>
+    </div>
+
+    <!-- AUTO LANDING PAGE CONTENT -->
+    <div id="lp-content" class="hidden space-y-6 sm:space-y-8">
+
+      <!-- Top Product Showcase (Gallery + Details) -->
+      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 grid md:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left: Multi-Image Gallery Slider -->
+        <div class="md:col-span-6 space-y-3">
+          <div class="relative bg-[#0a121c] border border-emerald-500/20 rounded-2xl h-72 sm:h-96 flex items-center justify-center overflow-hidden">
+            <img id="lp-main-img" src="" alt="Product" class="max-h-full max-w-full object-contain p-3 transition-all duration-300" />
+            
+            <button id="lp-prev-img" type="button" class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-emerald-600 text-white font-bold flex items-center justify-center cursor-pointer">‹</button>
+            <button id="lp-next-img" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-emerald-600 text-white font-bold flex items-center justify-center cursor-pointer">›</button>
+            
+            <span id="lp-img-counter" class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/75 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">1 / 1</span>
+          </div>
+
+          <!-- Thumbnail Strip -->
+          <div id="lp-thumbs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+          <!-- Reseller Marketing Tools -->
+          <div class="grid grid-cols-3 gap-2 pt-1 text-[11px] sm:text-xs">
+            <button id="lp-download-all" type="button" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-emerald-500/25 text-white font-semibold cursor-pointer">
+              ⬇️ সব ছবি সেভ
+            </button>
+            <button id="lp-copy-text" type="button" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-emerald-500/25 text-white font-semibold cursor-pointer">
+              📋 পোস্ট কপি
+            </button>
+            <button id="lp-copy-link" type="button" class="py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-emerald-500/25 text-emerald-300 font-semibold cursor-pointer">
+              🔗 লিংক কপি
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Product Info & Pricing -->
+        <div class="md:col-span-6 space-y-4">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="lp-category" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">Category</span>
+            <span id="lp-sku" class="px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300 font-mono">SKU</span>
+            <span id="lp-stock" class="px-2.5 py-0.5 rounded-full font-bold">In Stock</span>
+          </div>
+
+          <h1 id="lp-title" class="text-xl sm:text-3xl font-extrabold text-white leading-snug"></h1>
+
+          <!-- Price & Profit Highlight -->
+          <div class="p-4 rounded-2xl bg-emerald-950/35 border border-emerald-500/30 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <span class="text-[10px] text-slate-400 block">হোলসেল মূল্য</span>
+              <strong id="lp-wholesale" class="text-lg sm:text-2xl font-black text-white">৳0</strong>
+            </div>
+            <div class="border-x border-emerald-500/20">
+              <span class="text-[10px] text-slate-400 block">সাজেস্টেড সেল</span>
+              <strong id="lp-suggested" class="text-base sm:text-xl font-bold text-slate-200">৳0</strong>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 block">আপনার লাভ</span>
+              <strong id="lp-profit" class="text-base sm:text-xl font-extrabold text-emerald-400">+৳0</strong>
+            </div>
+          </div>
+
+          <!-- Trust Highlights -->
+          <div class="grid grid-cols-2 gap-2.5 text-xs text-slate-300">
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">🚚 ৬৪ জেলায় ক্যাশ অন ডেলিভারি</div>
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">🛡️ ১০০% কোয়ালিটি চেকড পণ্য</div>
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">💰 ঢাকা ৭০৳ • বাইরে ১২০৳</div>
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">💳 বিকাশ/নগদে দ্রুত পেমেন্ট</div>
+          </div>
+
+          <a href="#lp-order-section" class="block w-full text-center py-3.5 rounded-xl brand-btn text-white font-extrabold text-sm shadow-xl">
+            🛒 এখনই অর্ডার কনফার্ম করুন ↓
+          </a>
+
+          <!-- Full Description -->
+          <div class="pt-2 border-t border-emerald-500/15 space-y-2">
+            <h3 class="text-sm font-bold text-emerald-300">📝 পণ্যের বিস্তারিত বিবরণ</h3>
+            <p id="lp-description" class="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line"></p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Embedded Direct Order Form (Landing Page Checkout) -->
+      <section id="lp-order-section" class="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-8 max-w-2xl mx-auto space-y-4">
+        <div class="text-center space-y-1 border-b border-emerald-500/20 pb-3">
+          <h2 class="text-lg sm:text-2xl font-extrabold text-white">📦 অর্ডার ফর্ম পূরণ করুন</h2>
+          <p class="text-xs text-slate-400">কাস্টমারের সঠিক নাম, মোবাইল ও ঠিকানা দিয়ে অর্ডার সাবমিট করুন</p>
+        </div>
+
+        <form id="lp-order-form" class="space-y-3.5 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 mb-1">পরিমাণ (Quantity) *</label>
+              <input id="lp-qty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">কাস্টমারের কাছে বিক্রয়মূল্য (৳) *</label>
+              <input id="lp-selling-price" type="number" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-emerald-300 font-bold outline-none" />
+            </div>
+          </div>
+
+          <!-- Live Profit Box -->
+          <div class="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-500/25 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div><span class="text-[10px] text-slate-400 block">পাইকারি দাম</span><strong id="lp-calc-wholesale" class="text-white">৳0</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">ডেলিভারি</span><strong id="lp-calc-delivery" class="text-white">৳0</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">কাস্টমার দিবে</span><strong id="lp-calc-total" class="text-emerald-300">৳0</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">আপনার লাভ</span><strong id="lp-calc-profit" class="text-emerald-400 font-extrabold">৳0</strong></div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 mb-1">রিসেলারের নাম *</label>
+              <input id="lp-reseller-name" type="text" required placeholder="আপনার নাম" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">রিসেলারের মোবাইল *</label>
+              <input id="lp-reseller-phone" type="tel" required placeholder="01XXXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 mb-1">কাস্টমারের নাম *</label>
+              <input id="lp-customer-name" type="text" required placeholder="কাস্টমারের পূর্ণ নাম" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">কাস্টমারের মোবাইল *</label>
+              <input id="lp-customer-phone" type="tel" required placeholder="01XXXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 mb-1">ডেলিভারি এলাকা *</label>
+            <select id="lp-delivery-area" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none">
+              <option value="Inside Dhaka">ঢাকার ভেতরে (৭০৳)</option>
+              <option value="Outside Dhaka" selected>ঢাকার বাইরে / সারাদেশ (১২০৳)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 mb-1">কাস্টমারের পূর্ণ ঠিকানা *</label>
+            <textarea id="lp-customer-address" rows="2" required placeholder="বাসা নং, রোড, থানা ও জেলা..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 mb-1">সাইজ / কালার / নোট (যদি থাকে)</label>
+            <input id="lp-note" type="text" placeholder="যেমন: কালার কালো, সাইজ XL" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+          </div>
+
+          <button id="lp-submit-btn" type="submit" class="w-full py-3.5 rounded-xl brand-btn text-white font-extrabold text-sm cursor-pointer">
+            ✅ অর্ডার কনফার্ম করুন
+          </button>
+        </form>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Mobile Sticky Bottom Order Bar -->
+  <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0a1018]/95 backdrop-blur-lg border-t border-emerald-500/25 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div>
+      <span class="text-[10px] text-slate-400 block">হোলসেল দাম</span>
+      <strong id="lp-mobile-price" class="text-base font-black text-emerald-400">৳0</strong>
+    </div>
+    <a href="#lp-order-section" class="flex-1 text-center py-2.5 rounded-xl brand-btn text-white font-extrabold text-xs">
+      🛒 অর্ডার করুন ↓
+    </a>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-16 md:bottom-4 right-4 z-50 space-y-2"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/product.js"></script>
+</body>
+</html>

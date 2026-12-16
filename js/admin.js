@@ -6,6 +6,18 @@
   };
   const ADMIN_PASS = cfg.ADMIN_PASSWORD || "chitro@2026";
 
+  // স্ক্রিনশটের নতুন ৮টি ক্যাটাগরি তালিকা
+  const NEW_CATEGORIES = [
+    "Winter",
+    "Men's Fashion",
+    "Women's Fashion",
+    "Home & Lifestyle",
+    "Foods",
+    "Gadgets & Electronics",
+    "Kids Zone",
+    "Other's"
+  ];
+
   let orders = [];
   let products = [];
   let withdrawals = [];
@@ -89,8 +101,46 @@
       resellers = profRes.data || [];
     } catch (err) { console.warn(err); }
 
+    populateCategoryDropdowns();
     renderOverview(); renderOrders(); renderProducts(); renderResellers(); renderWithdrawals();
     loadSupplierVault();
+  }
+
+  // Populate new categories into all Admin Dropdowns automatically
+  function populateCategoryDropdowns() {
+    const syncDrop = document.getElementById("sync-default-cat");
+    const prodDrop = document.getElementById("prod-category");
+    const bulkDrop = document.getElementById("bulk-cat-select");
+
+    const categoryIcons = {
+      "Winter": "🧥 Winter",
+      "Men's Fashion": "👔 Men's Fashion",
+      "Women's Fashion": "👗 Women's Fashion",
+      "Home & Lifestyle": "🏠 Home & Lifestyle",
+      "Foods": "🍃 Foods",
+      "Gadgets & Electronics": "🎧 Gadgets & Electronics",
+      "Kids Zone": "🧸 Kids Zone",
+      "Other's": "📦 Other's"
+    };
+
+    if (syncDrop) {
+      const cur = syncDrop.value;
+      syncDrop.innerHTML = `<option value="ALL">✨ সব ক্যাটাগরি (Auto-Detect)</option>` +
+        NEW_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${categoryIcons[c] || c}</option>`).join("");
+      if (cur) syncDrop.value = cur;
+    }
+
+    if (prodDrop) {
+      const cur = prodDrop.value;
+      prodDrop.innerHTML = NEW_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${categoryIcons[c] || c}</option>`).join("");
+      if (cur && NEW_CATEGORIES.includes(cur)) prodDrop.value = cur;
+    }
+
+    if (bulkDrop) {
+      const cur = bulkDrop.value;
+      bulkDrop.innerHTML = NEW_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${categoryIcons[c] || c}</option>`).join("");
+      if (cur && NEW_CATEGORIES.includes(cur)) bulkDrop.value = cur;
+    }
   }
 
   function saveSupplierVault(silent = false) {
@@ -309,7 +359,7 @@
     renderProducts(); renderOverview();
   };
 
-  // 3. PRODUCTS TABLE WITH LIVE NET PROFIT
+  // 3. PRODUCTS TABLE WITH NEW CATEGORIES
   function renderProducts() {
     const table = document.getElementById("admin-products-table");
     if (!table) return;
@@ -344,7 +394,7 @@
           <div><span class="font-bold text-white line-clamp-1">${escapeHtml(p.name)}</span><span class="text-[10px] text-emerald-400">📷 ${imgCnt} টি ছবি</span></div>
         </td>
         <td class="p-3 font-mono text-emerald-300">${escapeHtml(p.sku || "N/A")}</td>
-        <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
+        <td class="p-3 text-slate-300 font-medium">${escapeHtml(p.category)}</td>
         <td class="p-3">
           <span class="font-bold text-white block">${cfg.CURRENCY}${wholesale}</span>
           ${supCost > 0 ? `<span class="text-[10px] text-slate-400 block">কেনা: ৳${supCost}</span>` : ""}
@@ -423,6 +473,7 @@
     document.getElementById("prod-supplier-price").value = "0";
     document.getElementById("prod-commission").value = "50";
     document.getElementById("prod-stock").value = "20";
+    document.getElementById("prod-category").value = "Winter";
     const gBox = document.getElementById("prod-gallery-urls");
     if (gBox) gBox.value = "";
     document.getElementById("product-modal-title").textContent = "নতুন প্রোডাক্ট যোগ করুন";
@@ -437,7 +488,7 @@
     document.getElementById("prod-id").value = p.id;
     document.getElementById("prod-name").value = p.name;
     document.getElementById("prod-sku").value = p.sku || "";
-    document.getElementById("prod-category").value = p.category || "Electronics & Gadgets";
+    document.getElementById("prod-category").value = NEW_CATEGORIES.includes(p.category) ? p.category : "Other's";
     document.getElementById("prod-supplier-price").value = p.supplier_price || 0;
     document.getElementById("prod-reseller-price").value = p.reseller_price;
     document.getElementById("prod-suggested-price").value = p.suggested_price || "";
@@ -477,7 +528,6 @@
     renderProducts(); renderOverview();
   }
 
-  // API Extraction Helper
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -511,16 +561,46 @@
     return [...new Set(rawImgs.filter(Boolean))];
   }
 
+  // স্ক্রিনশটের নতুন ৮টি ক্যাটাগরি ও সাব-ক্যাটাগরি স্মার্ট অটো-ডিটেক্টর
   function autoDetectCategory(name, desc) {
     const txt = (name + " " + desc).toLowerCase();
-    if (/(pant|shirt|hoodie|panjabi|saree|kurti|t-shirt|trouser|kasha|three piece|abaya|burka|gown|jacket|sweater|শার্ট|প্যান্ট|হূডি|পাঞ্জাবি)/i.test(txt)) return "Fashion (Clothes)";
-    if (/(shoe|sneaker|loafer|sandal|boot|জুতা)/i.test(txt)) return "Shoes & Footwear";
-    if (/(bag|backpack|wallet|purse|sunglass|watch|belt|ব্যাগ|ওয়াচ)/i.test(txt)) return "Bags & Accessories";
-    if (/(headphone|earbuds|charger|cable|router|speaker|smart watch|microphone|power bank|adapter|holder|lamp|pumps|dispenser|fan|blender)/i.test(txt)) return "Electronics & Gadgets";
-    if (/(kitchen|bottle|blender|knife|chop|spatula|pan|cooker|bamboo|mug|cup)/i.test(txt)) return "Home & Kitchen";
-    if (/(mascara|lipstick|cream|serum|oil|perfume|soap|shampoo|skin|face)/i.test(txt)) return "Beauty & Personal Care";
-    if (/(cricket|football|bat|ball|helmet|fitness|gym|stump)/i.test(txt)) return "Sports & Fitness";
-    return "Electronics & Gadgets";
+
+    // 1. Winter (শীতকালীন পোশাক, হুডি, জ্যাকেট, উইন্টার কম্বো)
+    if (/(hoodie|winter|jacket|sweater|balaclava|muffler|blazer|হুডি|শীত|জ্যাকেট|সোয়েটার)/i.test(txt)) {
+      return "Winter";
+    }
+
+    // 2. Kids Zone (বাচ্চাদের জামা, খেলনা, বেবি আইটেম)
+    if (/(kid|kids|baby|child|toy|toys|talking book|বাচ্চা|বেবি|খেলনা)/i.test(txt)) {
+      return "Kids Zone";
+    }
+
+    // 3. Women's Fashion (শাড়ি, থ্রি-পিস, কুর্তি, আবায়া, বোরকা)
+    if (/(saree|shari|kurti|three piece|abaya|burka|borkha|hijab|gown|women|লেডিস|শাড়ি|বোরকা)/i.test(txt)) {
+      return "Women's Fashion";
+    }
+
+    // 4. Foods (মধু, ঘি, বাদাম, চা, ফুডস)
+    if (/(food|honey|ghee|oil|tea|chia|nut|dry fruit|মসলা|মধু|ঘি)/i.test(txt)) {
+      return "Foods";
+    }
+
+    // 5. Gadgets & Electronics (রাউটার, ব্লুটুথ, নেকব্যান্ড, ইউপিএস, হেডফোন, স্মার্টওয়াচ)
+    if (/(gadget|electronic|headphone|earbud|bluetooth|neckband|ups|router|speaker|smart watch|watch|cable|charger|fan|light|ঘড়ি|হেডফোন)/i.test(txt)) {
+      return "Gadgets & Electronics";
+    }
+
+    // 6. Home & Lifestyle (আতর, টুপি, জায়নামাজ, বোতল, কিচেন আইটেম, হোম প্রডাক্ট)
+    if (/(attar|tupi|combo|prayer|bottle|cup|dispenser|home|kitchen|lamp|wall|clock|lifestyle|আতর|টুপি)/i.test(txt)) {
+      return "Home & Lifestyle";
+    }
+
+    // 7. Men's Fashion (পাঞ্জাবি, গ্যাবার্ডিন প্যান্ট, চেক শার্ট, টি-শার্ট, ট্রাউজার)
+    if (/(panjabi|shirt|pant|gabardine|t-shirt|trouser|polo|jersey|men|পাঞ্জাবি|প্যান্ট|শার্ট|টি-শার্ট)/i.test(txt)) {
+      return "Men's Fashion";
+    }
+
+    return "Other's";
   }
 
   function extractDirectPrices(item) {
@@ -529,7 +609,6 @@
     return { wholesale, supplierCost };
   }
 
-  // Auto Calculations (Keeps ALL products, sets intelligent defaults)
   function mapAndPriceProducts(rawArr, sourceUrl = "") {
     const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 10);
     const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 25);
@@ -547,10 +626,7 @@
       let { wholesale, supplierCost } = extractDirectPrices(item);
       if (wholesale <= 0) return;
 
-      // 1. Commission Calculation
       const commission = Math.round((wholesale * commPercent) / 100);
-
-      // 2. Extra Retail Margin
       const calculatedExtra = Math.round((wholesale * extraPercent) / 100);
       const extraProfit = Math.max(minFloor, calculatedExtra);
       const suggested = wholesale + extraProfit;
@@ -561,9 +637,9 @@
       const desc = String(item.description || item.short_description || item.details || "").replace(/<[^>]*>?/gm, "").slice(0, 600);
       const assignedCat = autoDetectCategory(name, desc);
 
-      if (!allImgs[0]) return; // skips only if no image found
-      if (chosenCat !== "ALL" && assignedCat !== chosenCat) return; // category filter
-      if (existingSkus.has(sku.toLowerCase()) || existingNames.has(name.toLowerCase())) return; // no duplicates
+      if (!allImgs[0]) return;
+      if (chosenCat !== "ALL" && assignedCat !== chosenCat) return;
+      if (existingSkus.has(sku.toLowerCase()) || existingNames.has(name.toLowerCase())) return;
 
       mapped.push({
         selected: true,
@@ -585,7 +661,6 @@
     return mapped;
   }
 
-  // Render Badges dynamically for preview card
   function renderCardBadgesHtml(p) {
     const wholesale = Number(p.reseller_price || 0);
     const supCost = Number(p.supplier_price || 0);
@@ -609,7 +684,6 @@
     `;
   }
 
-  // Render Sync Preview with INLINE EDITABLE INPUTS
   function renderSyncPreview() {
     const area = document.getElementById("sync-preview-area");
     const list = document.getElementById("sync-preview-list");
@@ -644,7 +718,6 @@
           </span>
         </div>
 
-        <!-- 3 Inline Editable Inputs for Instant Manual Control -->
         <div class="grid grid-cols-3 gap-2 text-[11px]">
           <div>
             <label class="block text-slate-400 text-[10px] mb-0.5">হোলসেল রেট (৳)</label>
@@ -660,19 +733,16 @@
           </div>
         </div>
 
-        <!-- Live Dynamic Profit Badges -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1" id="sync-badges-${i}">
           ${renderCardBadgesHtml(p)}
         </div>
       </div>
     `).join("");
 
-    // Checkbox Listeners
     list.querySelectorAll(".sync-item-cb").forEach((cb) => {
       cb.addEventListener("change", () => { fetchedSyncProducts[cb.getAttribute("data-sync-idx")].selected = cb.checked; });
     });
 
-    // Real-Time Inline Input Listeners (Smooth manual typing without freezing)
     list.querySelectorAll(".sync-inline-input").forEach((inp) => {
       inp.addEventListener("input", (e) => {
         const idx = Number(e.target.getAttribute("data-idx"));
@@ -779,7 +849,7 @@
     renderOverview(); renderResellers();
   };
 
-  // 5. WITHDRAWALS (WALLET PAYOUT APPROVAL)
+  // 5. WITHDRAWALS
   function renderWithdrawals() {
     const listEl = document.getElementById("admin-withdrawals-list");
     if (!listEl) return;
@@ -860,6 +930,7 @@
     document.getElementById("bulk-instock-btn")?.addEventListener("click", () => bulkUpdateStock(20));
     document.getElementById("bulk-stockout-btn")?.addEventListener("click", () => bulkUpdateStock(0));
 
+    // Bulk Category Change with New Categories
     document.getElementById("bulk-cat-btn")?.addEventListener("click", async () => {
       const ids = Array.from(selectedProductIds).map(Number);
       const newCat = document.getElementById("bulk-cat-select").value;
@@ -868,7 +939,7 @@
       if (sb) { const { error } = await sb.from("products").update({ category: newCat }).in("id", ids); if (error) { window.showToast(error.message, "error"); return; } }
       products.forEach((p) => { if (selectedProductIds.has(String(p.id))) p.category = newCat; });
       selectedProductIds.clear();
-      window.showToast(`${ids.length}টি প্রোডাক্ট '${newCat}' ক্যাটাগরিতে নেওয়া হয়েছে!`);
+      window.showToast(`${ids.length}টি প্রোডাক্ট '${newCat}' ক্যাটাগরিতে স্থানান্তরিত হয়েছে!`);
       renderProducts();
     });
 
@@ -910,7 +981,6 @@
       renderProducts(); renderOverview();
     });
 
-    // Real-time Loss Detector on Modal Inputs
     ["prod-supplier-price", "prod-reseller-price", "prod-suggested-price", "prod-commission"].forEach((id) => {
       document.getElementById(id)?.addEventListener("input", updateModalProfitDetector);
     });
@@ -984,7 +1054,6 @@
     });
 
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
-      // Collect checked items with their latest edited input values
       const toImport = fetchedSyncProducts
         .filter((p) => p.selected && p.image_url)
         .map(({ selected, ...dbFields }) => dbFields);

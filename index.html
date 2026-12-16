@@ -3,12 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <!-- Browser Tab Icon (Favicon) -->
+  <link rel="icon" type="image/png" href="/favicon.png" />
+
+  <!-- Google Search Console Verification -->
+  <meta name="google-site-verification" content="uQN0ZwulV221DnOSbO-sZ45HUfC4p-Rd51vOOVhto5Q" />
+
   <title>Chitro Mart Reselling | Bangladesh's Trusted Reselling Platform</title>
   <meta name="description" content="Chitro Mart Reselling - Buy at Wholesale Price, Sell at Your Profit, Grow Together. Zero investment reselling across 64 districts in Bangladesh." />
+  <meta name="robots" content="index, follow" />
+  
+  <!-- Tailwind CSS & Custom Styles -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="/css/style.css" />
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-[#070312] text-slate-100">
 
   <!-- Top Utility Bar -->
   <div class="bg-[#0d061f] border-b border-purple-500/20 text-[11px] sm:text-xs text-slate-300 py-2 px-4">
@@ -33,9 +43,9 @@
   <!-- Main Header -->
   <header class="sticky top-0 z-40 bg-[#080414]/95 backdrop-blur-md border-b border-purple-500/20">
     <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-       <!-- Brand Logo -->
+      <!-- Brand Logo -->
       <a href="index.html" class="flex items-center gap-2.5 shrink-0">
-        <img src="favicon.png" alt="CMR Logo" class="w-11 h-11 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
+        <img src="/favicon.png" alt="CMR Logo" class="w-11 h-11 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
         <div class="leading-tight">
           <div class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
             Chitro <span class="text-green-400">Mart</span>
@@ -379,13 +389,11 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
-  <!-- Scripts in Modular Order -->
+  <!-- Modular Scripts with Universal Absolute Paths -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js"></script>
-  <script src="js/supabase-client.js"></script>
-  <script src="js/demo-data.js"></script>
-  <script src="js/shop.js"></script>
- <meta name="google-site-verification" content="uQN0ZwulV221DnOSbO-sZ45HUfC4p-Rd51vOOVhto5Q" />
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="/js/config.js"></script>
+  <script src="/js/supabase-client.js"></script>
+  <script src="/js/demo-data.js"></script>
+  <script src="/js/shop.js"></script>
 </body>
 </html>

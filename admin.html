@@ -138,7 +138,7 @@
           <div class="glass-panel rounded-2xl p-4">
             <span class="text-slate-400 text-xs block mb-1">🛍️ লাইভ প্রোডাক্ট</span>
             <div id="stat-total-products" class="text-2xl font-extrabold text-white">0</div>
-            <span id="stat-low-stock-sub" class="text-[11px] text-red-400 mt-1 block">০ টি লো স্টক</span>
+            <span id="stat-low-stock-sub" class="text-[11px] text-red-400 mt-1 block">০ টি Stock Out</span>
           </div>
         </div>
 
@@ -173,22 +173,24 @@
         <div id="admin-orders-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 3: PRODUCTS (With Multi-Select Bulk Delete & Bulk Category Change!) -->
+      <!-- TAB 3: PRODUCTS -->
       <section id="tab-products" class="admin-tab-content hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold text-white">Master Catalog & Stock Control</h2>
-            <p class="text-xs text-slate-400">বাম পাশের বক্সে টিক দিয়ে একসাথে একাধিক প্রোডাক্ট ডিলিট বা ক্যাটাগরি বদলাতে পারবেন</p>
+            <p class="text-xs text-slate-400">স্টক বাটনে ১ ক্লিক করেই In Stock / Stock Out করতে পারবেন, এবং বাম পাশে টিক দিয়ে বাল্ক ডিলিট করতে পারবেন</p>
           </div>
           <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট যোগ করুন</button>
         </div>
 
-        <!-- Bulk Action Bar (Appears when 1+ products checked) -->
+        <!-- Bulk Action Bar -->
         <div id="bulk-actions-bar" class="hidden glass-panel rounded-2xl p-3 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="font-bold text-emerald-300">
-            ✅ <span id="bulk-selected-count">0</span> টি প্রোডাক্ট সিলেক্ট করা হয়েছে
+            ✅ <span id="bulk-selected-count">0</span> টি প্রোডাক্ট সিলেক্টেড
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="bulk-instock-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer">✅ In Stock</button>
+            <button id="bulk-stockout-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-600/30 hover:bg-amber-600/50 border border-amber-500/40 text-amber-200 font-bold cursor-pointer">❌ Stock Out</button>
             <select id="bulk-cat-select" class="px-2.5 py-1.5 rounded-xl bg-[#070b10] border border-emerald-500/30 text-white outline-none">
               <option value="Fashion (Clothes)">Fashion (Clothes)</option>
               <option value="Shoes & Footwear">Shoes & Footwear</option>
@@ -199,12 +201,8 @@
               <option value="Sports & Fitness">Sports & Fitness</option>
               <option value="More Products">More Products</option>
             </select>
-            <button id="bulk-cat-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer">
-              📂 ক্যাটাগরি বদলান
-            </button>
-            <button id="bulk-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold cursor-pointer">
-              🗑️ সিলেক্ট করা ডিলিট করুন
-            </button>
+            <button id="bulk-cat-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">📂 ক্যাটাগরি বদলান</button>
+            <button id="bulk-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold cursor-pointer">🗑️ ডিলিট</button>
           </div>
         </div>
 
@@ -212,15 +210,13 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-emerald-950/50 text-emerald-200 border-b border-emerald-500/20">
               <tr>
-                <th class="p-3 w-10">
-                  <input id="prod-select-all" type="checkbox" title="সব সিলেক্ট করুন" class="w-4 h-4 accent-emerald-500 cursor-pointer" />
-                </th>
+                <th class="p-3 w-10"><input id="prod-select-all" type="checkbox" class="w-4 h-4 accent-emerald-500 cursor-pointer" /></th>
                 <th class="p-3">প্রোডাক্ট</th>
                 <th class="p-3">SKU</th>
                 <th class="p-3">ক্যাটাগরি</th>
                 <th class="p-3">হোলসেল</th>
                 <th class="p-3">সাজেস্টেড</th>
-                <th class="p-3">স্টক</th>
+                <th class="p-3">স্টক (১-ক্লিক টগল)</th>
                 <th class="p-3">স্ট্যাটাস</th>
                 <th class="p-3 text-right">অ্যাকশন</th>
               </tr>
@@ -230,7 +226,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: 1-CLICK API AUTO SYNC -->
+      <!-- TAB 4: API AUTO SYNC -->
       <section id="tab-sync" class="admin-tab-content hidden space-y-5">
         <div>
           <h2 class="text-xl font-extrabold text-white">⚡ 1-Click API Product Auto Sync</h2>
@@ -303,12 +299,8 @@
           </div>
 
           <div class="flex flex-wrap gap-3">
-            <button id="sync-fetch-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold cursor-pointer">
-              🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)
-            </button>
-            <button id="sync-json-toggle-btn" type="button" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-emerald-500/30 text-emerald-200 font-semibold cursor-pointer">
-              📋 সরাসরি JSON পেস্ট করুন
-            </button>
+            <button id="sync-fetch-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold cursor-pointer">🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)</button>
+            <button id="sync-json-toggle-btn" type="button" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-emerald-500/30 text-emerald-200 font-semibold cursor-pointer">📋 সরাসরি JSON পেস্ট করুন</button>
           </div>
 
           <div id="sync-json-box" class="hidden space-y-2 pt-2 border-t border-emerald-500/15">
@@ -326,9 +318,7 @@
                 <span>সবগুলো সিলেক্ট করুন</span>
               </label>
             </div>
-            <button id="sync-import-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">
-              ⚡ সব প্রোডাক্ট ১-ক্লিকে লাইভ করুন
-            </button>
+            <button id="sync-import-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">⚡ সব প্রোডাক্ট ১-ক্লিকে লাইভ করুন</button>
           </div>
           <div id="sync-preview-list" class="max-h-96 overflow-y-auto space-y-2 text-xs"></div>
         </div>
@@ -406,8 +396,11 @@
             <input id="prod-suggested-price" type="number" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-emerald-300 outline-none" />
           </div>
           <div>
-            <label class="block text-slate-300 mb-1">স্টক *</label>
-            <input id="prod-stock" type="number" required value="20" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+            <label class="block text-slate-300 mb-1">স্টক অবস্থা *</label>
+            <select id="prod-stock" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none">
+              <option value="20">✅ In Stock</option>
+              <option value="0">❌ Stock Out</option>
+            </select>
           </div>
         </div>
         <div>
@@ -424,7 +417,7 @@
         </div>
         <div class="flex items-center gap-2">
           <input id="prod-is-active" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
-          <label for="prod-is-active" class="text-xs text-slate-300">সাইটে ইন-স্টক ও সক্রিয় রাখুন</label>
+          <label for="prod-is-active" class="text-xs text-slate-300">সাইটে প্রোডাক্টটি প্রদর্শন করুন (Active)</label>
         </div>
         <button type="submit" class="w-full py-3 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">💾 ডাটাবেসে সেভ করুন</button>
       </form>

@@ -29,20 +29,11 @@
   let currentProfile = null;
   let cart = JSON.parse(localStorage.getItem("cmr_cart") || "[]");
 
-  const FALLBACK_IMG =
-    "data:image/svg+xml;charset=UTF-8," +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#0e1520"/><text x="150" y="160" font-size="48" text-anchor="middle">🛍️</text></svg>`
-    );
+  const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#0e1520"/><text x="150" y="160" font-size="48" text-anchor="middle">🛍️</text></svg>`);
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
   function getSupabase() {
@@ -52,9 +43,7 @@
         window._sbClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
         return window._sbClient;
       }
-    } catch (e) {
-      console.warn(e);
-    }
+    } catch (e) { console.warn(e); }
     return null;
   }
 
@@ -62,10 +51,7 @@
     const container = document.getElementById("toast-container");
     if (!container) return;
     const toast = document.createElement("div");
-    const colorClass =
-      type === "error"
-        ? "bg-red-950/95 border-red-500/60 text-red-100"
-        : "bg-emerald-950/95 border-emerald-400/60 text-emerald-50";
+    const colorClass = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-emerald-950/95 border-emerald-400/60 text-emerald-50";
     toast.className = `toast-item px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 ${colorClass}`;
     toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
@@ -80,22 +66,14 @@
       if (data && data.user) {
         currentUser = data.user;
         const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
-        currentProfile = prof || {
-          full_name: currentUser.user_metadata?.full_name || "Profile",
-          phone: currentUser.user_metadata?.phone || "",
-          verification_status: "unverified"
-        };
+        currentProfile = prof || { full_name: currentUser.user_metadata?.full_name || "Profile", phone: currentUser.user_metadata?.phone || "", verification_status: "unverified" };
         const displayName = escapeHtml((currentProfile.full_name || "Profile").split(" ")[0]);
 
         const navAuth = document.getElementById("nav-auth-area");
         if (navAuth) {
           navAuth.innerHTML = `
-            <a href="/dashboard.html" class="px-3.5 py-1.5 sm:py-2 rounded-full brand-btn text-white text-xs font-bold flex items-center gap-1.5">
-              <span>👤</span><span>${displayName}</span>
-            </a>
-            <button type="button" onclick="window.logoutShopUser()" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-xs font-semibold text-red-200 cursor-pointer">
-              Logout
-            </button>
+            <a href="/dashboard.html" class="px-3.5 py-1.5 sm:py-2 rounded-full brand-btn text-white text-xs font-bold flex items-center gap-1.5"><span>👤</span><span>${displayName}</span></a>
+            <button type="button" onclick="window.logoutShopUser()" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-xs font-semibold text-red-200 cursor-pointer">Logout</button>
           `;
         }
 
@@ -108,13 +86,9 @@
         }
 
         const mobProfLink = document.getElementById("mobile-profile-link");
-        if (mobProfLink) {
-          mobProfLink.innerHTML = `<span class="text-base">👤</span><span>Profile</span>`;
-        }
+        if (mobProfLink) mobProfLink.innerHTML = `<span class="text-base">👤</span><span>Profile</span>`;
       }
-    } catch (err) {
-      console.warn(err);
-    }
+    } catch (err) { console.warn(err); }
   }
 
   window.logoutShopUser = async function () {
@@ -151,15 +125,11 @@
     if (dropdown) {
       dropdown.innerHTML =
         `<button type="button" data-cat="ALL" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-500/20 text-emerald-300 font-bold border-b border-emerald-500/15">✨ All Categories</button>` +
-        CATEGORIES.filter((c) => c.id !== "More Products")
-          .map(
-            (cat) => `
+        CATEGORIES.filter((c) => c.id !== "More Products").map((cat) => `
           <button type="button" data-cat="${escapeHtml(cat.id)}" class="w-full text-left px-4 py-2 text-xs hover:bg-emerald-500/20 text-slate-200 flex items-center gap-2">
             <span>${cat.icon}</span><span>${escapeHtml(cat.id)}</span>
           </button>
-        `
-          )
-          .join("");
+        `).join("");
 
       dropdown.querySelectorAll("[data-cat]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -187,23 +157,19 @@
     const sb = getSupabase();
     if (sb) {
       try {
-        const { data, error } = await sb
-          .from("products")
-          .select("*")
-          .eq("is_active", true)
-          .order("created_at", { ascending: false });
-
-        if (!error && data) {
-          allProducts = data;
-          renderProducts();
-          return;
-        }
-      } catch (err) {
-        console.warn(err);
-      }
+        const { data, error } = await sb.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
+        if (!error && data) { allProducts = data; renderProducts(); return; }
+      } catch (err) { console.warn(err); }
     }
     allProducts = [];
     renderProducts();
+  }
+
+  function getImgCount(p) {
+    const list = [];
+    if (p.image_url) list.push(p.image_url);
+    if (Array.isArray(p.images)) p.images.forEach((u) => { if (u) list.push(u); });
+    return new Set(list).size || 1;
   }
 
   function renderProducts() {
@@ -217,29 +183,15 @@
     if (offersOnly) filtered = filtered.filter((p) => Number(p.suggested_price || 0) > Number(p.reseller_price || 0));
     if (currentSearch.trim() !== "") {
       const q = currentSearch.toLowerCase();
-      filtered = filtered.filter(
-        (p) =>
-          (p.name && p.name.toLowerCase().includes(q)) ||
-          (p.sku && p.sku.toLowerCase().includes(q)) ||
-          (p.category && p.category.toLowerCase().includes(q))
-      );
+      filtered = filtered.filter((p) => (p.name && p.name.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q)));
     }
 
-    if (currentSort === "price-low") {
-      filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
-    } else if (currentSort === "profit-high") {
-      filtered.sort(
-        (a, b) =>
-          Number(b.suggested_price || b.reseller_price * 1.35) -
-          Number(b.reseller_price) -
-          (Number(a.suggested_price || a.reseller_price * 1.35) - Number(a.reseller_price))
-      );
+    if (currentSort === "price-low") filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
+    else if (currentSort === "profit-high") {
+      filtered.sort((a, b) => Number(b.suggested_price || b.reseller_price * 1.35) - Number(b.reseller_price) - (Number(a.suggested_price || a.reseller_price * 1.35) - Number(a.reseller_price)));
     }
 
-    if (labelEl) {
-      labelEl.textContent =
-        currentCategory === "ALL" ? (offersOnly ? "🔥 Hot Reseller Offers" : "All Wholesale Products") : currentCategory;
-    }
+    if (labelEl) labelEl.textContent = currentCategory === "ALL" ? (offersOnly ? "🔥 Hot Reseller Offers" : "All Wholesale Products") : currentCategory;
     if (countEl) countEl.textContent = `${filtered.length} টি প্রোডাক্ট`;
 
     if (filtered.length === 0) {
@@ -248,41 +200,37 @@
           <p class="text-4xl mb-2">🛍️</p>
           <h3 class="text-base sm:text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
           <p class="text-xs text-slate-400 mb-4">আমাদের পাইকারি কালেকশনে সেরা পণ্য যোগ করার কাজ চলছে।</p>
-          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-5 py-2.5 rounded-full brand-btn text-white text-xs font-semibold inline-flex items-center gap-2">
-            <span>💬</span><span>WhatsApp সাপোর্ট</span>
-          </a>
+          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-5 py-2.5 rounded-full brand-btn text-white text-xs font-semibold inline-flex items-center gap-2"><span>💬</span><span>WhatsApp সাপোর্ট</span></a>
         </div>
       `;
       return;
     }
 
-    grid.innerHTML = filtered
-      .map((p) => {
-        const wholesale = Number(p.reseller_price || 0);
-        const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
-        const estProfit = Math.max(0, suggested - wholesale);
-        const inStock = Number(p.stock) > 0;
+    grid.innerHTML = filtered.map((p) => {
+      const wholesale = Number(p.reseller_price || 0);
+      const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
+      const estProfit = Math.max(0, suggested - wholesale);
+      const inStock = Number(p.stock) > 0;
+      const imgCount = getImgCount(p);
+      const landingUrl = `/product?id=${p.id}`;
 
-        return `
+      return `
         <article class="product-card rounded-2xl overflow-hidden flex flex-col justify-between">
           <div>
-            <div onclick="window.openQuickView(${p.id})" class="relative bg-[#0a121c] h-36 sm:h-48 overflow-hidden group cursor-pointer">
+            <a href="${landingUrl}" class="block relative bg-[#0a121c] h-36 sm:h-48 overflow-hidden group">
               <img src="${escapeHtml(p.image_url || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain p-2.5 group-hover:scale-105 transition-transform duration-300" />
-              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
-                inStock
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
-                  : "bg-red-500/20 text-red-300 border border-red-500/35"
-              }">
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${inStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/35"}">
                 ${inStock ? `Stock: ${p.stock}` : "Out"}
               </span>
+              ${imgCount > 1 ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 border border-emerald-500/30 text-[9px] font-bold text-emerald-300">📷 ${imgCount}</span>` : ""}
               <span class="hidden sm:inline-block absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-emerald-300 border border-emerald-500/25">
                 ${escapeHtml(p.sku || "CM-" + p.id)}
               </span>
-            </div>
+            </a>
 
             <div class="p-2.5 sm:p-4">
               <p class="text-[10px] font-medium text-emerald-400 truncate">${escapeHtml(p.category || "General")}</p>
-              <h3 onclick="window.openQuickView(${p.id})" class="text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 cursor-pointer hover:text-emerald-300">${escapeHtml(p.name)}</h3>
+              <a href="${landingUrl}" class="block text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 hover:text-emerald-300">${escapeHtml(p.name)}</a>
               
               <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5">
                 <div>
@@ -299,7 +247,7 @@
 
           <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4 space-y-1.5">
             <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="window.downloadProductImg(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-emerald-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">⬇️ ছবি</button>
+              <a href="${landingUrl}" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-emerald-500/20 text-[10px] sm:text-xs text-center text-emerald-300 font-semibold">🔗 পেজ দেখুন</a>
               <button type="button" onclick="window.copyProductDetails(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-emerald-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">📋 কপি</button>
             </div>
             <div class="grid grid-cols-5 gap-1.5">
@@ -309,65 +257,15 @@
           </div>
         </article>
       `;
-      })
-      .join("");
+    }).join("");
   }
-
-  window.openQuickView = function (productId) {
-    const p = allProducts.find((x) => x.id === productId);
-    if (!p) return;
-    const wholesale = Number(p.reseller_price || 0);
-    const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
-
-    document.getElementById("qv-sku").textContent = `SKU: ${p.sku || "CM-" + p.id}`;
-    document.getElementById("qv-img").src = p.image_url || FALLBACK_IMG;
-    document.getElementById("qv-category").textContent = p.category || "General";
-    document.getElementById("qv-title").textContent = p.name;
-    document.getElementById("qv-stock").textContent = Number(p.stock) > 0 ? `✅ In Stock (${p.stock} pcs)` : "❌ Out of Stock";
-    document.getElementById("qv-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
-    document.getElementById("qv-suggested").textContent = `${cfg.CURRENCY}${suggested}`;
-    document.getElementById("qv-profit").textContent = `+${cfg.CURRENCY}${Math.max(0, suggested - wholesale)}`;
-    document.getElementById("qv-desc").textContent = p.description || "সেরা মানের পণ্য—৬৪ জেলায় হোম ডেলিভারি।";
-
-    document.getElementById("qv-download-btn").onclick = () => window.downloadProductImg(p.id);
-    document.getElementById("qv-copy-btn").onclick = () => window.copyProductDetails(p.id);
-    document.getElementById("qv-order-btn").onclick = () => {
-      document.getElementById("quickview-modal").classList.add("hidden");
-      window.openOrderModal(p.id);
-    };
-    document.getElementById("quickview-modal").classList.remove("hidden");
-  };
-
-  window.downloadProductImg = async function (productId) {
-    const p = allProducts.find((x) => x.id === productId);
-    if (!p || !p.image_url) return;
-    try {
-      const res = await fetch(p.image_url);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${p.sku || "product"}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      window.showToast("ছবি ডাউনলোড হয়েছে!");
-    } catch {
-      window.open(p.image_url, "_blank");
-      window.showToast("নতুন ট্যাবে ছবি খোলা হয়েছে—Save করুন।");
-    }
-  };
 
   window.copyProductDetails = function (productId) {
     const p = allProducts.find((x) => x.id === productId);
     if (!p) return;
     const suggested = Number(p.suggested_price || Math.round(p.reseller_price * 1.35));
-    const text = `🔥 ${p.name}\n📌 কোড: ${p.sku || p.id}\n💰 দাম: মাত্র ${suggested} টাকা\n📝 ${p.description || ""}\n🚚 সারাদেশে ক্যাশ অন ডেলিভারি!\n📩 অর্ডার করতে ইনবক্স করুন।`;
-    navigator.clipboard.writeText(text).then(
-      () => window.showToast("পোস্ট টেক্সট কপি হয়েছে!"),
-      () => window.showToast("কপি করতে সমস্যা হয়েছে!", "error")
-    );
+    const text = `🔥 ${p.name}\n📌 কোড: ${p.sku || p.id}\n💰 দাম: মাত্র ${suggested} টাকা\n📝 ${p.description || ""}\n🚚 ৬৪ জেলায় ক্যাশ অন ডেলিভারি!\n📩 অর্ডার করতে ইনবক্স করুন।`;
+    navigator.clipboard.writeText(text).then(() => window.showToast("পোস্ট টেক্সট কপি হয়েছে!"), () => window.showToast("কপি করতে সমস্যা হয়েছে!", "error"));
   };
 
   function saveCart() {
@@ -401,9 +299,7 @@
     if (itemsEl) {
       if (cart.length === 0) itemsEl.innerHTML = `<p class="text-center text-slate-400 text-xs py-10">আপনার কার্ট খালি রয়েছে।</p>`;
       else {
-        itemsEl.innerHTML = cart
-          .map(
-            (i) => `
+        itemsEl.innerHTML = cart.map((i) => `
           <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/20 flex items-center gap-3">
             <img src="${escapeHtml(i.image_url || FALLBACK_IMG)}" class="w-12 h-12 rounded-lg object-contain bg-[#0a121c] p-1" />
             <div class="flex-1 min-w-0">
@@ -413,9 +309,7 @@
             </div>
             <button onclick="window.removeFromCart(${i.id})" class="text-slate-400 hover:text-red-400 px-1.5">✕</button>
           </div>
-        `
-          )
-          .join("");
+        `).join("");
       }
     }
   }
@@ -439,11 +333,8 @@
       if (rPhone && !rPhone.value) rPhone.value = currentProfile.phone || "";
     }
 
-    if (!currentUser) {
-      window.showToast("টিপস: অর্ডার কনফার্ম করতে Login/Sign Up প্রয়োজন হবে।", "error");
-    } else if (currentProfile?.verification_status !== "verified") {
-      window.showToast("টিপস: অর্ডার করতে আগে আপনার Profile ভেরিফাই ও অ্যাডমিন অনুমোদন নিন!", "error");
-    }
+    if (!currentUser) window.showToast("টিপস: অর্ডার কনফার্ম করতে Login/Sign Up প্রয়োজন হবে।", "error");
+    else if (currentProfile?.verification_status !== "verified") window.showToast("টিপস: অর্ডার করতে আগে আপনার Profile ভেরিফাই ও অ্যাডমিন অনুমোদন নিন!", "error");
 
     document.getElementById("cart-drawer")?.classList.add("translate-x-full");
     document.getElementById("cart-backdrop")?.classList.add("hidden");
@@ -473,7 +364,6 @@
     e.preventDefault();
     if (!activeOrderProduct) return;
 
-    // Strict Verification Check
     if (!currentUser) {
       window.showToast("অর্ডার করতে আগে Login বা Sign Up করুন!", "error");
       setTimeout(() => { window.location.href = "/dashboard.html"; }, 1200);
@@ -492,10 +382,7 @@
     const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
     const profit = sellingPrice - totalWholesale;
 
-    if (profit <= 0) {
-      window.showToast("বিক্রয়মূল্য অবশ্যই পাইকারি দামের চেয়ে বেশি হতে হবে!", "error");
-      return;
-    }
+    if (profit <= 0) { window.showToast("বিক্রয়মূল্য অবশ্যই পাইকারি দামের চেয়ে বেশি হতে হবে!", "error"); return; }
 
     const payload = {
       order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
@@ -537,22 +424,10 @@
     initAuthUI();
     loadProducts();
 
-    document.getElementById("search-input")?.addEventListener("input", (e) => {
-      currentSearch = e.target.value;
-      renderProducts();
-    });
-    document.getElementById("search-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
-    });
-    document.getElementById("mobile-search-input")?.addEventListener("input", (e) => {
-      currentSearch = e.target.value;
-      renderProducts();
-    });
-    document.getElementById("mobile-search-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
-    });
+    document.getElementById("search-input")?.addEventListener("input", (e) => { currentSearch = e.target.value; renderProducts(); });
+    document.getElementById("search-form")?.addEventListener("submit", (e) => { e.preventDefault(); document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" }); });
+    document.getElementById("mobile-search-input")?.addEventListener("input", (e) => { currentSearch = e.target.value; renderProducts(); });
+    document.getElementById("mobile-search-form")?.addEventListener("submit", (e) => { e.preventDefault(); document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" }); });
 
     const dropBtn = document.getElementById("categories-dropdown-btn");
     const dropMenu = document.getElementById("categories-dropdown-menu");
@@ -561,52 +436,29 @@
       if (dropBtn && dropMenu && !dropBtn.contains(e.target) && !dropMenu.contains(e.target)) dropMenu.classList.add("hidden");
     });
 
-    document.getElementById("mobile-menu-btn")?.addEventListener("click", () => {
-      document.getElementById("mobile-menu")?.classList.toggle("hidden");
-    });
-
+    document.getElementById("mobile-menu-btn")?.addEventListener("click", () => document.getElementById("mobile-menu")?.classList.toggle("hidden"));
     document.getElementById("view-all-categories-btn")?.addEventListener("click", () => {
-      currentCategory = "ALL";
-      offersOnly = false;
-      renderCategories();
-      renderProducts();
+      currentCategory = "ALL"; offersOnly = false; renderCategories(); renderProducts();
       document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
     });
 
     document.getElementById("offers-only-btn")?.addEventListener("click", window.toggleOffersFilter);
-    document.getElementById("sort-select")?.addEventListener("change", (e) => {
-      currentSort = e.target.value;
-      renderProducts();
-    });
+    document.getElementById("sort-select")?.addEventListener("change", (e) => { currentSort = e.target.value; renderProducts(); });
 
-    const openCart = () => {
-      document.getElementById("cart-drawer")?.classList.remove("translate-x-full");
-      document.getElementById("cart-backdrop")?.classList.remove("hidden");
-    };
-    const closeCart = () => {
-      document.getElementById("cart-drawer")?.classList.add("translate-x-full");
-      document.getElementById("cart-backdrop")?.classList.add("hidden");
-    };
+    const openCart = () => { document.getElementById("cart-drawer")?.classList.remove("translate-x-full"); document.getElementById("cart-backdrop")?.classList.remove("hidden"); };
+    const closeCart = () => { document.getElementById("cart-drawer")?.classList.add("translate-x-full"); document.getElementById("cart-backdrop")?.classList.add("hidden"); };
     document.getElementById("cart-btn")?.addEventListener("click", openCart);
     document.getElementById("mobile-cart-btn")?.addEventListener("click", openCart);
     document.getElementById("close-cart-btn")?.addEventListener("click", closeCart);
     document.getElementById("cart-backdrop")?.addEventListener("click", closeCart);
 
-    document.getElementById("close-quickview-modal")?.addEventListener("click", () => {
-      document.getElementById("quickview-modal").classList.add("hidden");
-    });
-    document.getElementById("close-order-modal")?.addEventListener("click", () => {
-      document.getElementById("order-modal").classList.add("hidden");
-    });
+    document.getElementById("close-order-modal")?.addEventListener("click", () => document.getElementById("order-modal").classList.add("hidden"));
     document.getElementById("order-qty")?.addEventListener("input", calculateProfit);
     document.getElementById("order-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("order-delivery-area")?.addEventListener("change", calculateProfit);
     document.getElementById("order-form")?.addEventListener("submit", handleOrderSubmit);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initShop);
-  } else {
-    initShop();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initShop);
+  else initShop();
 })();

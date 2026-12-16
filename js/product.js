@@ -13,9 +13,9 @@
   let currentUser = null;
   let currentProfile = null;
 
-  // Smart BD Address Keywords (Sub-areas/Outside checked first!)
+  // Auto Delivery Area Keywords
   const OUTSIDE_KEYWORDS = [
-    "savar", "সাভার", "ashulia", "আশুলিয়া", "আশুলিয়া", "dhamrai", "ধামরাই",
+      "savar", "সাভার", "ashulia", "আশুলিয়া", "আশুলিয়া", "dhamrai", "ধামরাই",
     "keraniganj", "কেরানীগঞ্জ", "কেরানিগঞ্জ", "gazipur", "গাজীপুর", "tongi", "টঙ্গী", "টঙ্গি",
     "narayanganj", "নারায়ণগঞ্জ", "নারায়ণগঞ্জ", "নারায়নগঞ্জ", "dohar", "দোহার", "nawabganj", "নবাবগঞ্জ",
     "rupganj", "রূপগঞ্জ", "sonargaon", "সোনারগাঁও", "kaliakoir", "কালিয়াকৈর", "sreepur", "শ্রীপুর",
@@ -31,7 +31,7 @@
   ];
 
   const DHAKA_CITY_KEYWORDS = [
-    "dhaka", "ঢাকা", "mirpur", "মিরপুর", "uttara", "উত্তরা", "dhanmondi", "ধানমন্ডি",
+      "dhaka", "ঢাকা", "mirpur", "মিরপুর", "uttara", "উত্তরা", "dhanmondi", "ধানমন্ডি",
     "gulshan", "গুলশান", "banani", "বনানী", "mohammadpur", "মোহাম্মদপুর", "badda", "বাড্ডা",
     "rampura", "রামপুরা", "motijheel", "মতিঝিল", "farmgate", "ফার্মগেট",
     "jatrabari", "যাত্রাবাড়ী", "যাত্রাবাড়ি", "khilgaon", "খিলগাঁও",
@@ -59,44 +59,37 @@
     return "Outside Dhaka";
   }
 
-  function applyAutoDeliveryHint(addressText) {
-    const areaSelect = document.getElementById("lp-delivery-area");
-    const addrEl = document.getElementById("lp-customer-address");
-    if (!areaSelect || !addrEl) return;
+  function applyAutoDelivery(addrText) {
+    const select = document.getElementById("lp-delivery-area");
+    const addrInput = document.getElementById("lp-customer-address");
+    if (!select || !addrInput) return;
 
-    let hintEl = document.getElementById("lp-auto-delivery-hint");
-    if (!hintEl) {
-      hintEl = document.createElement("p");
-      hintEl.id = "lp-auto-delivery-hint";
-      hintEl.className = "text-[11px] font-semibold mt-1";
-      addrEl.parentNode.appendChild(hintEl);
+    let hint = document.getElementById("lp-auto-delivery-hint");
+    if (!hint) {
+      hint = document.createElement("p");
+      hint.id = "lp-auto-delivery-hint";
+      hint.className = "text-[11px] font-semibold mt-1";
+      addrInput.parentNode.appendChild(hint);
     }
 
-    const detected = detectDeliveryArea(addressText);
-    if (!detected) {
-      hintEl.textContent = "";
-      return;
-    }
+    const detected = detectDeliveryArea(addrText);
+    if (!detected) { hint.textContent = ""; return; }
 
-    areaSelect.value = detected;
+    select.value = detected;
     if (detected === "Inside Dhaka") {
-      hintEl.textContent = `🤖 অটো ডিটেক্ট: ঢাকার ভেতরে (${cfg.CURRENCY}${cfg.DELIVERY_DHAKA})`;
-      hintEl.className = "text-[11px] font-semibold mt-1 text-emerald-400";
+      hint.textContent = `🤖 অটো ডিটেক্ট: ঢাকার ভেতরে (${cfg.CURRENCY}${cfg.DELIVERY_DHAKA})`;
+      hint.className = "text-[11px] font-semibold mt-1 text-emerald-400";
     } else {
-      hintEl.textContent = `🤖 অটো ডিটেক্ট: ঢাকার বাইরে (${cfg.CURRENCY}${cfg.DELIVERY_OUTSIDE})`;
-      hintEl.className = "text-[11px] font-semibold mt-1 text-amber-300";
+      hint.textContent = `🤖 অটো ডিটেক্ট: ঢাকার বাইরে (${cfg.CURRENCY}${cfg.DELIVERY_OUTSIDE})`;
+      hint.className = "text-[11px] font-semibold mt-1 text-amber-300";
     }
     calculateProfit();
   }
 
-  const FALLBACK_IMG =
-    "data:image/svg+xml;charset=UTF-8," +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#0e1520"/><text x="200" y="210" font-size="60" text-anchor="middle">🛍️</text></svg>`
-    );
+  const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#0e1520"/><text x="200" y="210" font-size="60" text-anchor="middle">🛍️</text></svg>`);
 
   function escapeHtml(str) {
-    if (str === null || str === undefined) return "";
+    if (!str) return "";
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
@@ -154,22 +147,32 @@
     }
   }
 
+  // Dual-Profit Live Calculator
   function calculateProfit() {
     if (!product) return;
     const qty = Math.max(1, Number(document.getElementById("lp-qty").value || 1));
     const wholesale = Number(product.reseller_price || 0) * qty;
+    const suggestedUnit = Number(product.suggested_price || Math.round(product.reseller_price * 1.35));
+    const selling = suggestedUnit * qty;
+    
+    // 1. Commission (কমিশন)
+    const unitComm = Number(product.commission || 0);
+    const totalComm = unitComm * qty;
+
+    // 2. Extra Profit (বিক্রয় লাভ)
+    const totalExtra = Math.max(0, selling - wholesale);
+
+    // Total Reseller Earnings (সর্বমোট আয়)
+    const totalEarnings = totalComm + totalExtra;
+
     const area = document.getElementById("lp-delivery-area").value;
     const delivery = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
-    const selling = Number(document.getElementById("lp-selling-price").value || 0);
-    const profit = selling - wholesale;
+    const customerTotal = selling + delivery;
 
     document.getElementById("lp-calc-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
     document.getElementById("lp-calc-delivery").textContent = `${cfg.CURRENCY}${delivery}`;
-    document.getElementById("lp-calc-total").textContent = `${cfg.CURRENCY}${selling + delivery}`;
-
-    const profitEl = document.getElementById("lp-calc-profit");
-    profitEl.textContent = `${cfg.CURRENCY}${profit}`;
-    profitEl.className = profit > 0 ? "text-emerald-400 font-extrabold" : "text-red-400 font-extrabold";
+    document.getElementById("lp-calc-total").textContent = `${cfg.CURRENCY}${customerTotal}`;
+    document.getElementById("lp-calc-profit").textContent = `+${cfg.CURRENCY}${totalEarnings}`;
   }
 
   async function initAuth(sb) {
@@ -218,7 +221,9 @@
 
     const wholesale = Number(product.reseller_price || 0);
     const suggested = Number(product.suggested_price || Math.round(wholesale * 1.35));
-    const estProfit = Math.max(0, suggested - wholesale);
+    const commission = Number(product.commission || 0);
+    const extraProfit = Math.max(0, suggested - wholesale);
+    const totalProfit = commission + extraProfit;
     const inStock = Number(product.stock) > 0;
 
     document.getElementById("lp-category").textContent = product.category || "General";
@@ -238,7 +243,9 @@
     document.getElementById("lp-title").textContent = product.name;
     document.getElementById("lp-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
     document.getElementById("lp-suggested").textContent = `${cfg.CURRENCY}${suggested}`;
-    document.getElementById("lp-profit").textContent = `+${cfg.CURRENCY}${estProfit}`;
+    document.getElementById("lp-commission").textContent = `+${cfg.CURRENCY}${commission}`;
+    document.getElementById("lp-extra-profit").textContent = `+${cfg.CURRENCY}${extraProfit}`;
+    document.getElementById("lp-total-profit").textContent = `${cfg.CURRENCY}${totalProfit}`;
     document.getElementById("lp-mobile-price").textContent = `${cfg.CURRENCY}${wholesale}`;
     document.getElementById("lp-description").textContent = product.description || "প্রিমিয়াম কোয়ালিটি পণ্য—সারাদেশের ৬৪ জেলায় দ্রুত হোম ডেলিভারি।";
 
@@ -256,13 +263,8 @@
     document.getElementById("lp-next-img")?.addEventListener("click", () => { activeImgIdx++; renderGallery(); });
 
     document.getElementById("lp-qty")?.addEventListener("input", calculateProfit);
-    document.getElementById("lp-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("lp-delivery-area")?.addEventListener("change", calculateProfit);
-
-    // Auto Delivery Charge Detector on Address Typing
-    document.getElementById("lp-customer-address")?.addEventListener("input", (e) => {
-      applyAutoDeliveryHint(e.target.value);
-    });
+    document.getElementById("lp-customer-address")?.addEventListener("input", (e) => applyAutoDelivery(e.target.value));
 
     document.getElementById("lp-download-all")?.addEventListener("click", async () => {
       if (gallery.length === 0) return;
@@ -310,11 +312,11 @@
       const qty = Math.max(1, Number(document.getElementById("lp-qty").value || 1));
       const wholesale = Number(product.reseller_price || 0) * qty;
       const selling = Number(document.getElementById("lp-selling-price").value || 0);
+      const unitComm = Number(product.commission || 0);
+      const totalProfit = (unitComm * qty) + Math.max(0, selling - wholesale);
+
       const area = document.getElementById("lp-delivery-area").value;
       const delivery = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
-      const profit = selling - wholesale;
-
-      if (profit <= 0) { showToast("বিক্রয়মূল্য পাইকারি দামের চেয়ে বেশি দিন!", "error"); return; }
 
       const payload = {
         order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
@@ -328,7 +330,7 @@
         reseller_price: wholesale,
         selling_price: selling,
         delivery_charge: delivery,
-        profit: profit,
+        profit: totalProfit,
         customer_name: document.getElementById("lp-customer-name").value.trim(),
         customer_phone: document.getElementById("lp-customer-phone").value.trim(),
         customer_address: document.getElementById("lp-customer-address").value.trim(),
@@ -343,9 +345,8 @@
 
       showToast(`অর্ডার ${payload.order_code} সফলভাবে জমা হয়েছে!`);
       document.getElementById("lp-order-form").reset();
-      document.getElementById("lp-selling-price").value = Number(product.suggested_price || Math.round(product.reseller_price * 1.35));
-      const hintEl = document.getElementById("lp-auto-delivery-hint");
-      if (hintEl) hintEl.textContent = "";
+      const hint = document.getElementById("lp-auto-delivery-hint");
+      if (hint) hint.textContent = "";
       calculateProfit();
     });
   });

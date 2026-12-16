@@ -11,10 +11,6 @@
   let withdrawals = [];
   let resellers = [];
   let fetchedSyncProducts = [];
-  let lastRawFetched = [];
-  let lastSourceUrl = "";
-  let detectedPriceKeys = [];
-  let selectedPriceField = "AUTO";
   let selectedProductIds = new Set();
 
   function escapeHtml(str) {
@@ -108,8 +104,7 @@
       extraPercent: document.getElementById("sync-extra-percent")?.value,
       minFloor: document.getElementById("sync-min-profit-floor")?.value,
       defaultCat: document.getElementById("sync-default-cat")?.value,
-      pageRange: document.getElementById("sync-page-range")?.value,
-      priceField: selectedPriceField
+      pageRange: document.getElementById("sync-page-range")?.value
     };
     localStorage.setItem(`cmr_supplier_${sId}`, JSON.stringify(data));
     if (!silent) window.showToast("সাপ্লায়ারের তথ্য ও প্রফিট সেটিংস সেভ হয়েছে!");
@@ -128,7 +123,6 @@
       if (saved.minFloor) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
       if (saved.defaultCat) document.getElementById("sync-default-cat").value = saved.defaultCat;
       if (saved.pageRange) document.getElementById("sync-page-range").value = saved.pageRange;
-      selectedPriceField = saved.priceField || "AUTO";
     } catch (e) { console.warn(e); }
   }
 
@@ -184,6 +178,9 @@
 
     listEl.innerHTML = filtered.map((o) => {
       const cod = Number(o.selling_price || 0) + Number(o.delivery_charge || 120);
+      const matched = products.find((p) => (o.product_id && p.id === o.product_id) || (o.product_sku && p.sku === o.product_sku));
+      const supplierCost = matched && Number(matched.supplier_price) > 0 ? Number(matched.supplier_price) * Number(o.quantity || 1) : 0;
+
       return `
         <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 pb-2.5">
@@ -195,8 +192,14 @@
           </div>
           <div class="grid sm:grid-cols-3 gap-3">
             <div><span class="text-[10px] text-slate-400 block">কাস্টমার</span><strong class="text-white">${escapeHtml(o.customer_name)}</strong><p class="text-emerald-300">${escapeHtml(o.customer_phone)}</p><p class="text-slate-400">${escapeHtml(o.customer_address)}</p></div>
-            <div><span class="text-[10px] text-slate-400 block">পণ্য ও COD</span><strong class="text-white">${escapeHtml(o.product_name)} (x${o.quantity || 1})</strong><p class="text-slate-300">হোলসেল: ${cfg.CURRENCY}${o.reseller_price}</p><p class="text-emerald-400 font-bold">COD মোট: ${cfg.CURRENCY}${cod}</p></div>
-            <div><span class="text-[10px] text-slate-400 block">রিসেলার ও লাভ</span><strong class="text-white">${escapeHtml(o.reseller_name)}</strong><p class="text-slate-400">${escapeHtml(o.reseller_phone)}</p><p class="text-emerald-400 font-bold">মোট লাভ: +${cfg.CURRENCY}${o.profit}</p></div>
+            <div>
+              <span class="text-[10px] text-slate-400 block">পণ্য ও হিসাব</span>
+              <strong class="text-white">${escapeHtml(o.product_name)} (x${o.quantity || 1})</strong>
+              <p class="text-slate-300">হোলসেল: ${cfg.CURRENCY}${o.reseller_price}</p>
+              ${supplierCost > 0 ? `<p class="text-amber-300 font-semibold">🔒 সাপ্লায়ার কেনা: ${cfg.CURRENCY}${supplierCost}</p>` : ""}
+              <p class="text-emerald-400 font-bold">COD মোট: ${cfg.CURRENCY}${cod}</p>
+            </div>
+            <div><span class="text-[10px] text-slate-400 block">রিসেলার ও লাভ</span><strong class="text-white">${escapeHtml(o.reseller_name)}</strong><p class="text-slate-400">${escapeHtml(o.reseller_phone)}</p><p class="text-emerald-400 font-bold">রিসেলার লাভ: +${cfg.CURRENCY}${o.profit}</p></div>
           </div>
           <div class="flex flex-wrap justify-end gap-1.5 pt-2 border-t border-emerald-500/15">
             <button onclick="window.updateOrderStatus(${o.id}, 'confirmed')" class="px-2.5 py-1 rounded-lg bg-blue-600/30 text-blue-200 font-semibold cursor-pointer">Confirm</button>
@@ -275,6 +278,7 @@
       const imgCnt = Array.isArray(p.images) && p.images.length > 0 ? p.images.length : 1;
       const isChecked = selectedProductIds.has(String(p.id));
       const isInStock = Number(p.stock) > 0;
+      const supCost = Number(p.supplier_price || 0);
       return `
       <tr class="hover:bg-white/5 ${isChecked ? "bg-emerald-950/25" : ""}">
         <td class="p-3"><input type="checkbox" data-prod-id="${p.id}" ${isChecked ? "checked" : ""} class="prod-row-cb w-4 h-4 accent-emerald-500 cursor-pointer" /></td>
@@ -284,7 +288,10 @@
         </td>
         <td class="p-3 font-mono text-emerald-300">${escapeHtml(p.sku || "N/A")}</td>
         <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
-        <td class="p-3 font-bold text-white">${cfg.CURRENCY}${p.reseller_price}</td>
+        <td class="p-3">
+          <span class="font-bold text-white block">${cfg.CURRENCY}${p.reseller_price}</span>
+          ${supCost > 0 ? `<span class="text-[10px] text-amber-300 block">🔒 কেনা: ${cfg.CURRENCY}${supCost}</span>` : ""}
+        </td>
         <td class="p-3 font-bold text-emerald-400">${cfg.CURRENCY}${p.suggested_price || Math.round(p.reseller_price * 1.35)}</td>
         <td class="p-3 font-bold text-teal-300">+${cfg.CURRENCY}${p.commission || 0}</td>
         <td class="p-3">
@@ -414,45 +421,16 @@
     return "Electronics & Gadgets";
   }
 
-  // Extract all raw numeric price fields sent by the Supplier API
-  function extractRawPriceMap(item) {
-    const map = {};
-    Object.entries(item || {}).forEach(([k, v]) => {
-      if (/price|rate|mrp|cost|amount|discount/i.test(k) && v !== null && v !== "" && !isNaN(Number(v))) {
-        map[k] = Number(v);
-      }
-    });
-    return map;
-  }
-
-  // Smart Retail-First Detection + Manual API Field Override
-  function pickWholesaleFromItem(item) {
-    if (selectedPriceField && selectedPriceField !== "AUTO") {
-      const val = Number(item[selectedPriceField]);
-      if (!isNaN(val) && val > 0) return val;
-    }
-    // Retail / Customer Price fields checked FIRST (before reseller/sale_price!)
-    const candidates = [
-      item.customer_price,
-      item.customer_rate,
-      item.retail_price,
-      item.mrp,
-      item.regular_price,
-      item.sell_price,
-      item.sale_price,
-      item.price,
-      item.reseller_price
-    ];
-    for (const c of candidates) {
-      const n = Number(c);
-      if (!isNaN(n) && n > 0) return n;
-    }
-    return 0;
+  // Direct Mapping: API `price` -> Reseller Wholesale | API `sale_price` -> Private Admin Supplier Cost
+  function extractDirectPrices(item) {
+    const wholesale = Number(item.price || item.customer_price || item.regular_price || 0);
+    const supplierCost = Number(item.sale_price || item.reseller_price || item.cost_price || wholesale);
+    return { wholesale, supplierCost };
   }
 
   function mapAndPriceProducts(rawArr, sourceUrl = "") {
-    const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 8);
-    const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 20);
+    const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 10);
+    const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 10);
     const minFloor = Number(document.getElementById("sync-min-profit-floor")?.value || 50);
     const chosenCat = document.getElementById("sync-default-cat").value;
     let origin = "";
@@ -461,21 +439,13 @@
     const existingSkus = new Set(products.map(p => (p.sku || "").toLowerCase()));
     const existingNames = new Set(products.map(p => (p.name || "").toLowerCase()));
 
-    // Collect all price keys from raw items for the dropdown
-    const keySet = new Set();
-    rawArr.forEach((it) => {
-      Object.keys(extractRawPriceMap(it)).forEach((k) => keySet.add(k));
-    });
-    detectedPriceKeys = Array.from(keySet);
+    return rawArr.map((item, idx) => {
+      const { wholesale, supplierCost } = extractDirectPrices(item);
 
-    const mapped = rawArr.map((item, idx) => {
-      const rawPrices = extractRawPriceMap(item);
-      const yourWholesale = pickWholesaleFromItem(item);
-
-      const commission = Math.round((yourWholesale * commPercent) / 100);
-      const calculatedExtra = Math.round((yourWholesale * extraPercent) / 100);
+      const commission = Math.round((wholesale * commPercent) / 100);
+      const calculatedExtra = Math.round((wholesale * extraPercent) / 100);
       const extraProfit = Math.max(minFloor, calculatedExtra);
-      const suggested = yourWholesale + extraProfit;
+      const suggested = wholesale + extraProfit;
 
       const allImgs = extractAllImages(item, origin);
       const name = String(item.name || item.title || item.product_name || "Imported Product");
@@ -485,11 +455,11 @@
 
       return {
         selected: true,
-        rawPrices,
         sku,
         name,
         category: assignedCat,
-        reseller_price: yourWholesale,
+        reseller_price: wholesale,
+        supplier_price: supplierCost,
         suggested_price: suggested,
         commission: commission,
         stock: Number(item.stock ?? item.quantity ?? item.stock_quantity ?? 20),
@@ -505,8 +475,6 @@
       if (existingSkus.has(p.sku.toLowerCase()) || existingNames.has(p.name.toLowerCase())) return false;
       return true;
     });
-
-    return mapped;
   }
 
   function renderSyncPreview() {
@@ -517,29 +485,7 @@
 
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      const opts = [
-        `<option value="AUTO" ${selectedPriceField === "AUTO" ? "selected" : ""}>AUTO (Smart Retail Priority)</option>`,
-        ...detectedPriceKeys.map((k) => `<option value="${escapeHtml(k)}" ${selectedPriceField === k ? "selected" : ""}>API ফিল্ড: ${escapeHtml(k)}</option>`)
-      ].join("");
-
-      summary.innerHTML = `
-        <div class="flex flex-wrap items-center gap-2 mt-1">
-          <span>ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)}</span>
-          <span class="text-slate-500">•</span>
-          <label class="text-amber-300 font-semibold">হোলসেল দাম কোনটি নেবেন:</label>
-          <select id="sync-price-field-select" class="px-2.5 py-1 rounded-lg bg-[#070b10] border border-amber-400/50 text-amber-200 font-mono text-[11px] outline-none cursor-pointer">
-            ${opts}
-          </select>
-        </div>
-      `;
-
-      document.getElementById("sync-price-field-select")?.addEventListener("change", (e) => {
-        selectedPriceField = e.target.value;
-        saveSupplierVault(true);
-        fetchedSyncProducts = mapAndPriceProducts(lastRawFetched, lastSourceUrl);
-        renderSyncPreview();
-        window.showToast(`হোলসেল দাম '${selectedPriceField}' অনুযায়ী আপডেট হয়েছে!`);
-      });
+      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)} • সরাসরি API 'price' থেকে হোলসেল রেট সেট হয়েছে`;
     }
 
     if (fetchedSyncProducts.length === 0) {
@@ -549,25 +495,17 @@
     }
 
     area.classList.remove("hidden");
-    list.innerHTML = fetchedSyncProducts.map((p, i) => {
-      const rawTags = Object.entries(p.rawPrices || {})
-        .map(([k, v]) => `<span class="px-1.5 py-0.5 rounded bg-black/50 border border-white/10 font-mono text-[10px] ${k === selectedPriceField ? "text-amber-300 border-amber-400/50" : "text-slate-300"}">${escapeHtml(k)}: ৳${v}</span>`)
-        .join(" ");
-
-      return `
+    list.innerHTML = fetchedSyncProducts.map((p, i) => `
       <label class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex items-start gap-3 cursor-pointer">
         <input type="checkbox" data-sync-idx="${i}" ${p.selected ? "checked" : ""} class="sync-item-cb accent-emerald-500 mt-1" />
         <img src="${escapeHtml(p.image_url)}" class="w-11 h-11 rounded-lg object-contain bg-[#070b10] p-0.5 shrink-0" />
         <div class="flex-1 min-w-0 space-y-1">
           <p class="font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-emerald-400 text-[10px] ml-1">[${escapeHtml(p.category)}]</span></p>
-          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল: <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong> (কমিশন: +৳${p.commission})</p>
-          <div class="flex flex-wrap items-center gap-1 pt-0.5">
-            <span class="text-[10px] text-amber-300">🔍 API দাম:</span> ${rawTags || '<span class="text-[10px] text-slate-500">N/A</span>'}
-          </div>
+          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল (রিসেলার): <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong> (কমিশন: +৳${p.commission})</p>
+          <p class="text-[10px] text-amber-300 font-semibold">🔒 আপনার কেনা দাম (শুধু অ্যাডমিন দেখবে): ৳${p.supplier_price}</p>
         </div>
       </label>
-    `;
-    }).join("");
+    `).join("");
 
     list.querySelectorAll(".sync-item-cb").forEach((cb) => {
       cb.addEventListener("change", () => { fetchedSyncProducts[cb.getAttribute("data-sync-idx")].selected = cb.checked; });
@@ -610,8 +548,6 @@
         if (arr.length > 0) allFetchedRaw.push(...arr);
       }
 
-      lastRawFetched = allFetchedRaw;
-      lastSourceUrl = url;
       fetchedSyncProducts = mapAndPriceProducts(allFetchedRaw, url);
       renderSyncPreview();
       if (fetchedSyncProducts.length > 0) {
@@ -836,7 +772,7 @@
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
       const toImport = fetchedSyncProducts
         .filter((p) => p.selected && p.image_url)
-        .map(({ selected, rawPrices, ...dbFields }) => dbFields);
+        .map(({ selected, ...dbFields }) => dbFields);
 
       if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি বৈধ প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
       const sb = getSupabase();

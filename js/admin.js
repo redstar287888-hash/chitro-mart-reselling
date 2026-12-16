@@ -6,7 +6,7 @@
   };
   const ADMIN_PASS = cfg.ADMIN_PASSWORD || "chitro@2026";
 
-  // স্ক্রিনশটের নতুন ৮টি ক্যাটাগরি তালিকা
+  // স্ক্রিনশটের নতুন 16টি ক্যাটাগরি তালিকা
   const NEW_CATEGORIES = [
     "Winter",
     "Men's Fashion",
@@ -15,7 +15,15 @@
     "Foods",
     "Gadgets & Electronics",
     "Kids Zone",
-    "Other's"
+    "Other's",
+    "Panjabi",
+    "Toys",
+    "Audio",
+    "Clothing items",
+    "Watches",
+    "Saree",
+    "Hoodies",
+    "T-Shirt"
   ];
 
   let orders = [];

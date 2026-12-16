@@ -13,7 +13,6 @@
   let currentSearch = "";
   let offersOnly = false;
   let currentSort = "featured";
-  let cart = JSON.parse(localStorage.getItem("cm_resell_cart") || "[]");
   let activeOrderProduct = null;
 
   function escapeHtml(str) {
@@ -26,7 +25,6 @@
       .replace(/'/g, "&#039;");
   }
 
-  // Safe Supabase Client
   function getShopSupabase() {
     if (window._shopSb) return window._shopSb;
     try {
@@ -35,7 +33,7 @@
         return window._shopSb;
       }
     } catch (e) {
-      console.warn("Shop Supabase Init Error:", e);
+      console.warn("Supabase Init Error:", e);
     }
     return null;
   }
@@ -56,6 +54,9 @@
     const sb = getShopSupabase();
     const badge = document.getElementById("catalog-source-badge");
     
+    // টেকনিক্যাল ব্যাজ লুকিয়ে রাখা
+    if (badge) badge.classList.add("hidden");
+
     if (sb) {
       try {
         const { data, error } = await sb
@@ -66,7 +67,6 @@
 
         if (!error && data) {
           allProducts = data;
-          if (badge) badge.textContent = "Live Database";
           renderProducts();
           return;
         }
@@ -75,13 +75,11 @@
       }
     }
 
-    // যদি সুপাবেসে এখনো কোনো প্রোডাক্ট না থাকে
     allProducts = [];
-    if (badge) badge.textContent = "Empty Database";
     renderProducts();
   }
 
-  // Render Products
+  // Render Products (Clean & Customer Facing)
   function renderProducts() {
     const grid = document.getElementById("products-grid");
     const countEl = document.getElementById("products-count");
@@ -106,13 +104,16 @@
 
     if (countEl) countEl.textContent = `${filtered.length} টি প্রোডাক্ট`;
 
+    // প্রোডাক্ট না থাকলে সুন্দর সাধারণ কাস্টমার নোটিশ (কোনো অ্যাডমিন লিংক থাকবে না)
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div class="col-span-full text-center py-16 glass-panel rounded-2xl">
           <p class="text-4xl mb-3">🛍️</p>
-          <h3 class="text-base font-bold text-white mb-1">কোনো প্রোডাক্ট পাওয়া যায়নি</h3>
-          <p class="text-xs text-slate-400 mb-4">অ্যাডমিন প্যানেল থেকে "+ নতুন প্রোডাক্ট" যোগ করুন অথবা মহাসাগর থেকে ইমপোর্ট করুন।</p>
-          <a href="/admin.html" class="px-5 py-2.5 rounded-full purple-gradient-btn text-white text-xs font-semibold inline-block">অ্যাডমিন প্যানেলে যান →</a>
+          <h3 class="text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
+          <p class="text-xs text-slate-400 mb-5">আমাদের রিসেলিং কালেকশনে সেরা মানের পণ্য যোগ করার কাজ চলছে। নিয়মিত চেক করুন।</p>
+          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-6 py-2.5 rounded-full purple-gradient-btn text-white text-xs font-semibold inline-flex items-center gap-2">
+            <span>💬</span><span>WhatsApp সাপোর্টে যোগাযোগ করুন</span>
+          </a>
         </div>
       `;
       return;
@@ -163,7 +164,7 @@
     }).join("");
   }
 
-  // Handle Order Submit (Sends Directly to Supabase Orders Table)
+  // Handle Order Submit
   async function handleOrderSubmit(e) {
     e.preventDefault();
     if (!activeOrderProduct) return;
@@ -198,7 +199,7 @@
     if (sb) {
       const { error } = await sb.from("orders").insert([payload]);
       if (!error) {
-        window.showToast(`অর্ডার ${payload.order_code} সফলভাবে সাবমিট হয়েছে! অ্যাডমিন প্যানেলে যোগ হয়েছে।`);
+        window.showToast(`অর্ডার ${payload.order_code} সফলভাবে সাবমিট হয়েছে!`);
         document.getElementById("order-modal").classList.add("hidden");
         document.getElementById("order-form").reset();
         return;

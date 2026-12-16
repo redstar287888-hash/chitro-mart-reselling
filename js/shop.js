@@ -10,7 +10,6 @@
 
   // স্ক্রিনশটের নতুন ৮টি মূল ক্যাটাগরি
   const CATEGORIES = [
-    const CATEGORIES = [
     { id: "Winter", label: "Winter", icon: "🧥", color: "from-blue-600/25 to-slate-900/50" },
     { id: "Men's Fashion", label: "Men's Fashion", icon: "👔", color: "from-emerald-600/25 to-slate-900/50" },
     { id: "Women's Fashion", label: "Women's Fashion", icon: "👗", color: "from-pink-600/25 to-slate-900/50" },

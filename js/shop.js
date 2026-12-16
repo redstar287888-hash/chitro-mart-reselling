@@ -19,6 +19,82 @@
     { id: "More Products", label: "All Items", icon: "🎁", color: "from-emerald-500/30 to-slate-900/50" }
   ];
 
+  // Smart BD Address Keywords
+  const OUTSIDE_KEYWORDS = [
+    "savar", "সাভার", "ashulia", "আশুলিয়া", "আশুলিয়া", "dhamrai", "ধামরাই",
+    "keraniganj", "কেরানীগঞ্জ", "কেরানিগঞ্জ", "gazipur", "গাজীপুর", "tongi", "টঙ্গী", "টঙ্গি",
+    "narayanganj", "নারায়ণগঞ্জ", "নারায়ণগঞ্জ", "নারায়নগঞ্জ", "dohar", "দোহার", "nawabganj", "নবাবগঞ্জ",
+    "rupganj", "রূপগঞ্জ", "sonargaon", "সোনারগাঁও", "kaliakoir", "কালিয়াকৈর", "sreepur", "শ্রীপুর",
+    "munshiganj", "মুন্সীগঞ্জ", "manikganj", "মানিকগঞ্জ", "narsingdi", "নরসিংদী",
+    "chattogram", "chittagong", "চট্টগ্রাম", "sylhet", "সিলেট", "rajshahi", "রাজশাহী",
+    "khulna", "খুলনা", "barishal", "barisal", "বরিশাল", "rangpur", "রংপুর",
+    "mymensingh", "ময়মনসিংহ", "ময়মনসিংহ", "cumilla", "comilla", "কুমিল্লা",
+    "bogura", "bogra", "বগুড়া", "বগুড়া", "jashore", "jessore", "যশোর",
+    "cox", "কক্সবাজার", "feni", "ফেনী", "noakhali", "নোয়াখালী", "নোয়াখালী",
+    "tangail", "টাঙ্গাইল", "dinajpur", "দিনাজপুর", "kushtia", "কুষ্টিয়া", "কুষ্টিয়া",
+    "pabna", "পাবনা", "brahmanbaria", "ব্রাহ্মণবাড়িয়া", "sirajganj", "সিরাজগঞ্জ",
+    "faridpur", "ফরিদপুর", "chandpur", "চাঁদপুর", "jamalpur", "জামালপুর"
+  ];
+
+  const DHAKA_CITY_KEYWORDS = [
+    "dhaka", "ঢাকা", "mirpur", "মিরপুর", "uttara", "উত্তরা", "dhanmondi", "ধানমন্ডি",
+    "gulshan", "গুলশান", "banani", "বনানী", "mohammadpur", "মোহাম্মদপুর", "badda", "বাড্ডা",
+    "rampura", "রামপুরা", "motijheel", "মতিঝিল", "farmgate", "ফার্মগেট",
+    "jatrabari", "যাত্রাবাড়ী", "যাত্রাবাড়ি", "khilgaon", "খিলগাঁও",
+    "bashundhara", "basundhara", "বসুন্ধরা", "baridhara", "বারিধারা",
+    "wari", "ওয়ারী", "ওয়ারী", "lalbagh", "lalbag", "লালবাগ", "shyamoli", "শ্যামলী",
+    "kallyanpur", "কল্যাণপুর", "moghbazar", "মগবাজার", "malibagh", "মালিবাগ",
+    "tejgaon", "তেজগাঁও", "kafrul", "কাফরুল", "cantonment", "ক্যান্টনমেন্ট",
+    "shahbag", "শাহবাগ", "new market", "নিউ মার্কেট", "panthapath", "পান্থপথ",
+    "adabor", "আদাবর", "hazaribagh", "হাজারীবাগ", "sutrapur", "সূত্রাপুর",
+    "mugda", "মুগদা", "sabujbag", "সবুজবাগ", "paltan", "পল্টন", "ramna", "রমনা",
+    "nikunja", "নিকুঞ্জ", "khilkhet", "খিলক্ষেত", "kamrangirchar", "কামরাঙ্গীরচর",
+    "demra", "ডেমরা", "banasree", "বনশ্রী", "aftabnagar", "আফতাবনগর", "bosila", "বসিলা",
+    "pallabi", "পল্লবী", "shewrapara", "শেওড়াপাড়া", "kazipara", "কাজীপাড়া", "agargaon", "আগারগাঁও",
+    "mohakhali", "মহাখালী", "kalabagan", "কলাবাগান", "jigatala", "জিগাতলা",
+    "shantinagar", "শান্তিনগর", "kakrail", "কাকরাইল", "banglamotor", "বাংলামোটর",
+    "niketan", "নিকেতন", "turag", "তুরাগ", "dakshinkhan", "দক্ষিণখান", "uttarkhan", "উত্তরখান",
+    "gendaria", "গেন্ডারিয়া", "chawkbazar", "চকবাজার", "kotwali", "কোতোয়ালী", "bangshal", "বংশাল"
+  ];
+
+  function detectDeliveryArea(address) {
+    const txt = (address || "").toLowerCase().trim();
+    if (!txt) return null;
+    if (OUTSIDE_KEYWORDS.some((kw) => txt.includes(kw))) return "Outside Dhaka";
+    if (DHAKA_CITY_KEYWORDS.some((kw) => txt.includes(kw))) return "Inside Dhaka";
+    return "Outside Dhaka";
+  }
+
+  function applyAutoDeliveryHint(addressText) {
+    const areaSelect = document.getElementById("order-delivery-area");
+    const addrEl = document.getElementById("order-customer-address");
+    if (!areaSelect || !addrEl) return;
+
+    let hintEl = document.getElementById("order-auto-delivery-hint");
+    if (!hintEl) {
+      hintEl = document.createElement("p");
+      hintEl.id = "order-auto-delivery-hint";
+      hintEl.className = "text-[11px] font-semibold mt-1";
+      addrEl.parentNode.appendChild(hintEl);
+    }
+
+    const detected = detectDeliveryArea(addressText);
+    if (!detected) {
+      hintEl.textContent = "";
+      return;
+    }
+
+    areaSelect.value = detected;
+    if (detected === "Inside Dhaka") {
+      hintEl.textContent = `🤖 অটো ডিটেক্ট: ঢাকার ভেতরে (${cfg.CURRENCY}${cfg.DELIVERY_DHAKA})`;
+      hintEl.className = "text-[11px] font-semibold mt-1 text-emerald-400";
+    } else {
+      hintEl.textContent = `🤖 অটো ডিটেক্ট: ঢাকার বাইরে (${cfg.CURRENCY}${cfg.DELIVERY_OUTSIDE})`;
+      hintEl.className = "text-[11px] font-semibold mt-1 text-amber-300";
+    }
+    calculateProfit();
+  }
+
   let allProducts = [];
   let currentCategory = "ALL";
   let currentSearch = "";
@@ -220,7 +296,7 @@
             <a href="${landingUrl}" class="block relative bg-[#0a121c] h-36 sm:h-48 overflow-hidden group">
               <img src="${escapeHtml(p.image_url || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain p-2.5 group-hover:scale-105 transition-transform duration-300" />
               <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${inStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/35"}">
-                ${inStock ? `Stock: ${p.stock}` : "Out"}
+                ${inStock ? "In Stock" : "Stock Out"}
               </span>
               ${imgCount > 1 ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 border border-emerald-500/30 text-[9px] font-bold text-emerald-300">📷 ${imgCount}</span>` : ""}
               <span class="hidden sm:inline-block absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-emerald-300 border border-emerald-500/25">
@@ -252,7 +328,7 @@
             </div>
             <div class="grid grid-cols-5 gap-1.5">
               <button type="button" onclick="window.addToCart(${p.id})" class="col-span-2 py-2 rounded-xl border border-emerald-500/40 hover:bg-emerald-500/15 text-[10px] sm:text-xs font-semibold text-emerald-300 cursor-pointer">+ Cart</button>
-              <button type="button" ${!inStock ? "disabled" : ""} onclick="window.openOrderModal(${p.id})" class="col-span-3 py-2 rounded-xl brand-btn text-[10px] sm:text-xs font-bold text-white cursor-pointer disabled:opacity-40">Order →</button>
+              <button type="button" ${!inStock ? "disabled" : ""} onclick="window.openOrderModal(${p.id})" class="col-span-3 py-2 rounded-xl brand-btn text-[10px] sm:text-xs font-bold text-white cursor-pointer disabled:opacity-40">${inStock ? "Order →" : "Stock Out"}</button>
             </div>
           </div>
         </article>
@@ -317,6 +393,7 @@
   window.openOrderModal = function (productId, qty = 1) {
     const p = allProducts.find((x) => x.id === productId);
     if (!p) return;
+    if (Number(p.stock) <= 0) { window.showToast("এই প্রোডাক্টটি বর্তমানে Stock Out!", "error"); return; }
     activeOrderProduct = p;
     const wholesale = Number(p.reseller_price || 0);
     const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
@@ -325,6 +402,9 @@
     document.getElementById("order-product-sku").textContent = `SKU: ${p.sku || "N/A"} • Wholesale: ${cfg.CURRENCY}${wholesale}`;
     document.getElementById("order-qty").value = qty;
     document.getElementById("order-selling-price").value = suggested * qty;
+
+    const hintEl = document.getElementById("order-auto-delivery-hint");
+    if (hintEl) hintEl.textContent = "";
 
     if (currentProfile) {
       const rName = document.getElementById("order-reseller-name");
@@ -456,6 +536,12 @@
     document.getElementById("order-qty")?.addEventListener("input", calculateProfit);
     document.getElementById("order-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("order-delivery-area")?.addEventListener("change", calculateProfit);
+
+    // Auto Delivery Charge Detector on Address Typing
+    document.getElementById("order-customer-address")?.addEventListener("input", (e) => {
+      applyAutoDeliveryHint(e.target.value);
+    });
+
     document.getElementById("order-form")?.addEventListener("submit", handleOrderSubmit);
   }
 

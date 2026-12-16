@@ -6,9 +6,12 @@
   };
 
   let currentUser = null;
+  let currentProfile = null;
   let userOrders = [];
   let userWithdrawals = [];
   let availableBalance = 0;
+
+  const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
@@ -43,7 +46,7 @@
     box.classList.remove("hidden");
   }
 
-  function switchDashTab(tab) {
+  window.switchDashTab = function (tab) {
     ["orders", "wallet", "profile"].forEach((t) => {
       document.getElementById(`dash-panel-${t}`).classList.toggle("hidden", t !== tab);
       const btn = document.getElementById(`dash-tab-${t}`);
@@ -51,14 +54,43 @@
         ? "px-4 py-2.5 rounded-xl brand-btn text-white shrink-0 cursor-pointer"
         : "px-4 py-2.5 rounded-xl bg-white/5 border border-emerald-500/20 text-slate-300 shrink-0 cursor-pointer";
     });
+  };
+
+  function renderVerificationStatus(status) {
+    const banner = document.getElementById("verify-status-banner");
+    const badge = document.getElementById("dash-verify-badge");
+    const submitBtn = document.getElementById("prof-submit-btn");
+
+    if (status === "verified") {
+      badge.textContent = "✅ Verified";
+      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      banner.className = "rounded-2xl p-3.5 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 flex items-center justify-between text-xs";
+      banner.innerHTML = `<span>✅ আপনার অ্যাকাউন্ট ভেরিফাইড! আপনি মেইন শপ থেকে অর্ডার ও টাকা উইথড্র করতে পারবেন।</span>`;
+      if (submitBtn) submitBtn.textContent = "💾 প্রোফাইল তথ্য আপডেট করুন";
+    } else if (status === "pending") {
+      badge.textContent = "⏳ Pending Approval";
+      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      banner.className = "rounded-2xl p-4 bg-amber-950/40 border border-amber-500/40 text-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs";
+      banner.innerHTML = `<span>⏳ আপনার ভেরিফিকেশন রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন কনফার্ম করলেই অর্ডার করতে পারবেন।</span><button onclick="window.switchDashTab('profile')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold">তথ্য দেখুন</button>`;
+      if (submitBtn) submitBtn.textContent = "⏳ পুনরায় আপডেট করুন (Pending)";
+    } else if (status === "blocked" || status === "rejected") {
+      badge.textContent = "❌ " + status.toUpperCase();
+      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/40";
+      banner.className = "rounded-2xl p-4 bg-red-950/40 border border-red-500/40 text-red-200 flex flex-wrap items-center justify-between gap-2 text-xs";
+      banner.innerHTML = `<span>❌ আপনার ভেরিফিকেশন বাতিল/ব্লক করা হয়েছে। সঠিক তথ্য দিয়ে পুনরায় আবেদন করুন।</span><button onclick="window.switchDashTab('profile')" class="px-3 py-1.5 rounded-lg bg-red-500 text-white font-bold">সংশোধন করুন</button>`;
+      if (submitBtn) submitBtn.textContent = "📩 পুনরায় ভেরিফিকেশন পাঠান";
+    } else {
+      badge.textContent = "⚠️ Unverified";
+      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/40";
+      banner.className = "rounded-2xl p-4 bg-red-950/40 border border-red-500/40 text-red-100 flex flex-wrap items-center justify-between gap-3 text-xs";
+      banner.innerHTML = `<span>⚠️ <strong>প্রোফাইল ভেরিফাই করুন!</strong> ভেরিফিকেশন ও অ্যাডমিন অনুমোদন ছাড়া অর্ডার বা টাকা উইথড্র করা যাবে না।</span><button onclick="window.switchDashTab('profile')" class="px-4 py-2 rounded-xl brand-btn text-white font-bold cursor-pointer">এখনই ভেরিফাই করুন →</button>`;
+      if (submitBtn) submitBtn.textContent = "📩 ভেরিফিকেশনের জন্য সাবমিট করুন";
+    }
   }
 
   async function checkSession() {
     const sb = getSupabase();
-    if (!sb) {
-      showAuthMsg("ডাটাবেস কানেকশন পাওয়া যায়নি। পেজ রিফ্রেশ দিন।", true);
-      return;
-    }
+    if (!sb) { showAuthMsg("ডাটাবেস কানেকশন পাওয়া যায়নি।", true); return; }
     const { data } = await sb.auth.getUser();
     if (data && data.user) {
       currentUser = data.user;
@@ -75,18 +107,30 @@
 
   async function loadDashboardData(sb) {
     const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
-    const fullName = prof?.full_name || currentUser.user_metadata?.full_name || "Reseller";
-    const phone = prof?.phone || currentUser.user_metadata?.phone || "";
+    currentProfile = prof || {};
+    const fullName = currentProfile.full_name || currentUser.user_metadata?.full_name || "Reseller";
+    const phone = currentProfile.phone || currentUser.user_metadata?.phone || "";
+    const status = currentProfile.verification_status || "unverified";
 
     document.getElementById("dash-user-name").textContent = fullName;
     document.getElementById("dash-user-email").textContent = currentUser.email;
     document.getElementById("prof-email").value = currentUser.email;
     document.getElementById("prof-name").value = fullName;
     document.getElementById("prof-phone").value = phone;
-    document.getElementById("prof-method").value = prof?.payment_method || "bKash";
-    document.getElementById("prof-number").value = prof?.payment_number || phone;
-    document.getElementById("wd-method").value = prof?.payment_method || "bKash";
-    document.getElementById("wd-number").value = prof?.payment_number || phone;
+    document.getElementById("prof-fb").value = currentProfile.fb_link || "";
+    document.getElementById("prof-address").value = currentProfile.address || "";
+    document.getElementById("prof-nid").value = currentProfile.nid_number || "";
+    document.getElementById("prof-method").value = currentProfile.payment_method || "bKash";
+    document.getElementById("prof-number").value = currentProfile.payment_number || phone;
+    document.getElementById("wd-method").value = currentProfile.payment_method || "bKash";
+    document.getElementById("wd-number").value = currentProfile.payment_number || phone;
+
+    renderVerificationStatus(status);
+
+    // If unverified, auto-highlight profile tab if URL requests or first time
+    if (status === "unverified" && window.location.search.includes("verify=1")) {
+      window.switchDashTab("profile");
+    }
 
     const { data: ords } = await sb.from("orders").select("*").eq("reseller_id", currentUser.id).order("created_at", { ascending: false });
     userOrders = ords || [];
@@ -112,7 +156,7 @@
   function renderMyOrders() {
     const el = document.getElementById("dash-orders-list");
     if (userOrders.length === 0) {
-      el.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-slate-400">আপনি এখনো কোনো অর্ডার সাবমিট করেননি। মেইন শপ থেকে অর্ডার দিন!</div>`;
+      el.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-slate-400">আপনি এখনো কোনো অর্ডার সাবমিট করেননি।</div>`;
       return;
     }
     el.innerHTML = userOrders.map((o) => `
@@ -152,88 +196,65 @@
   }
 
   function initDashboard() {
-    document.getElementById("dash-tab-orders")?.addEventListener("click", () => switchDashTab("orders"));
-    document.getElementById("dash-tab-wallet")?.addEventListener("click", () => switchDashTab("wallet"));
-    document.getElementById("dash-tab-profile")?.addEventListener("click", () => switchDashTab("profile"));
+    document.getElementById("dash-tab-orders")?.addEventListener("click", () => window.switchDashTab("orders"));
+    document.getElementById("dash-tab-wallet")?.addEventListener("click", () => window.switchDashTab("wallet"));
+    document.getElementById("dash-tab-profile")?.addEventListener("click", () => window.switchDashTab("profile"));
 
-    // Login Form Submit
     document.getElementById("login-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const sb = getSupabase();
-      if (!sb) { showAuthMsg("Supabase লোড হয়নি!", true); return; }
-
       const btn = e.target.querySelector("button[type='submit']");
-      const oldText = btn.textContent;
-      btn.textContent = "⏳ লগইন হচ্ছে...";
-      btn.disabled = true;
+      btn.textContent = "⏳ লগইন হচ্ছে..."; btn.disabled = true;
 
       const email = document.getElementById("login-email").value.trim();
       const password = document.getElementById("login-password").value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
 
-      btn.textContent = oldText;
-      btn.disabled = false;
-
+      btn.textContent = "🔐 Login করুন"; btn.disabled = false;
       if (error) {
-        if (error.message.includes("Email not confirmed")) {
-          showAuthMsg("আপনার ইমেইল ভেরিফাই করা হয়নি! ইমেইল চেক করুন অথবা Supabase-এ 'Confirm email' অফ করুন।", true);
-        } else if (error.message.includes("Invalid login")) {
-          showAuthMsg("ইমেইল বা পাসওয়ার্ড ভুল! নতুন হলে আগে উপরে 'Sign Up' ট্যাবে গিয়ে অ্যাকাউন্ট খুলুন।", true);
-        } else {
-          showAuthMsg(error.message, true);
-        }
+        showAuthMsg(error.message.includes("Email not confirmed")
+          ? "ইমেইল ভেরিফাই করা হয়নি (Supabase-এ Confirm email Off করুন)।"
+          : "ইমেইল বা পাসওয়ার্ড ভুল! নতুন হলে Sign Up করুন।", true);
         return;
       }
-
       showToast("সফলভাবে লগইন হয়েছে!");
       checkSession();
     });
 
-    // Sign Up Form Submit
     document.getElementById("register-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const sb = getSupabase();
-      if (!sb) { showAuthMsg("Supabase লোড হয়নি!", true); return; }
-
-      const btn = e.target.querySelector("button[type='submit']");
-      const oldText = btn.textContent;
-      btn.textContent = "⏳ অ্যাকাউন্ট তৈরি হচ্ছে...";
-      btn.disabled = true;
-
       const full_name = document.getElementById("reg-name").value.trim();
       const phone = document.getElementById("reg-phone").value.trim();
       const email = document.getElementById("reg-email").value.trim();
       const password = document.getElementById("reg-password").value;
 
-      const { data, error } = await sb.auth.signUp({
-        email, password, options: { data: { full_name, phone } }
-      });
-
-      btn.textContent = oldText;
-      btn.disabled = false;
-
-      if (error) {
-        if (error.message.includes("already registered")) {
-          showAuthMsg("এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে! 'Login' ট্যাবে গিয়ে লগইন করুন।", true);
-        } else {
-          showAuthMsg(error.message, true);
-        }
+      if (!BD_PHONE_REGEX.test(phone)) {
+        showAuthMsg("সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।", true);
         return;
       }
 
+      const sb = getSupabase();
+      const btn = e.target.querySelector("button[type='submit']");
+      btn.textContent = "⏳ অ্যাকাউন্ট খোলা হচ্ছে..."; btn.disabled = true;
+
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone } } });
+
+      btn.textContent = "🚀 Sign Up (অ্যাকাউন্ট খুলুন)"; btn.disabled = false;
+      if (error) { showAuthMsg(error.message, true); return; }
+
       if (data?.user) {
-        await sb.from("profiles").upsert([{ id: data.user.id, full_name, phone, role: "reseller" }]);
+        await sb.from("profiles").upsert([{ id: data.user.id, email, full_name, phone, role: "reseller", verification_status: "unverified" }]);
       }
 
       if (data?.session) {
-        showToast("অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!");
-        checkSession();
+        showToast("অ্যাকাউন্ট খোলা হয়েছে! এবার প্রোফাইল ভেরিফাই করুন।");
+        await checkSession();
+        window.switchDashTab("profile");
       } else {
-        showAuthMsg("অ্যাকাউন্ট তৈরি হয়েছে! তবে Supabase-এ 'Confirm email' চালু থাকায় আপনার ইমেইলে যাওয়া লিংকে ক্লিক করে ভেরিফাই করুন (অথবা Supabase-এ Confirm email Off করুন)।", false);
+        showAuthMsg("অ্যাকাউন্ট খোলা হয়েছে! Supabase-এ 'Confirm email' Off করে লগইন করুন।", false);
       }
     });
 
-    // Logout
     document.getElementById("dash-logout-btn")?.addEventListener("click", async () => {
       const sb = getSupabase();
       if (sb) await sb.auth.signOut();
@@ -241,26 +262,47 @@
       checkSession();
     });
 
-    // Profile Update
+    // Profile Verification Submit
     document.getElementById("profile-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const phone = document.getElementById("prof-phone").value.trim();
+      const payNum = document.getElementById("prof-number").value.trim();
+
+      if (!BD_PHONE_REGEX.test(phone) || !BD_PHONE_REGEX.test(payNum)) {
+        showToast("সঠিক ১১ ডিজিটের মোবাইল ও পেমেন্ট নম্বর দিন!", "error");
+        return;
+      }
+
+      const nextStatus = currentProfile?.verification_status === "verified" ? "verified" : "pending";
       const sb = getSupabase();
       const payload = {
         id: currentUser.id,
+        email: currentUser.email,
         full_name: document.getElementById("prof-name").value.trim(),
-        phone: document.getElementById("prof-phone").value.trim(),
+        phone: phone,
+        fb_link: document.getElementById("prof-fb").value.trim(),
+        address: document.getElementById("prof-address").value.trim(),
+        nid_number: document.getElementById("prof-nid").value.trim(),
         payment_method: document.getElementById("prof-method").value,
-        payment_number: document.getElementById("prof-number").value.trim()
+        payment_number: payNum,
+        verification_status: nextStatus
       };
+
       const { error } = await sb.from("profiles").upsert([payload]);
       if (error) { showToast("সেভ করতে সমস্যা: " + error.message, "error"); return; }
-      showToast("প্রোফাইল সফলভাবে আপডেট হয়েছে!");
+
+      showToast(nextStatus === "verified" ? "প্রোফাইল আপডেট হয়েছে!" : "ভেরিফিকেশন রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিনের অনুমোদনের অপেক্ষা করুন।");
       loadDashboardData(sb);
     });
 
-    // Withdraw Request
+    // Withdraw Request (Verified Only)
     document.getElementById("withdraw-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (currentProfile?.verification_status !== "verified") {
+        showToast("টাকা উত্তোলনের আগে আপনার প্রোফাইল ভেরিফাই করে অ্যাডমিনের অনুমোদন নিন!", "error");
+        window.switchDashTab("profile");
+        return;
+      }
       const amount = Number(document.getElementById("wd-amount").value);
       if (amount > availableBalance) { showToast("আপনার ব্যালেন্স পর্যাপ্ত নয়!", "error"); return; }
       const sb = getSupabase();
@@ -280,9 +322,6 @@
     checkSession();
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initDashboard);
-  } else {
-    initDashboard();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initDashboard);
+  else initDashboard();
 })();

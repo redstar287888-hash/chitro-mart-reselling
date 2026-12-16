@@ -8,15 +8,16 @@
     SUPABASE_ANON_KEY: "sb_publishable_gCPTfM_glcPpQuIB2-U2ww_u_zVy1DB"
   };
 
+  // স্ক্রিনশটের নতুন ৮টি মূল ক্যাটাগরি
   const CATEGORIES = [
-    { id: "Fashion (Clothes)", label: "Fashion", icon: "👕", color: "from-emerald-600/25 to-slate-900/50" },
-    { id: "Shoes & Footwear", label: "Shoes", icon: "👟", color: "from-teal-600/25 to-slate-900/50" },
-    { id: "Bags & Accessories", label: "Bags", icon: "👜", color: "from-emerald-500/25 to-slate-900/50" },
-    { id: "Electronics & Gadgets", label: "Gadgets", icon: "🎧", color: "from-cyan-600/25 to-slate-900/50" },
-    { id: "Home & Kitchen", label: "Kitchen", icon: "🍳", color: "from-emerald-600/25 to-slate-900/50" },
-    { id: "Beauty & Personal Care", label: "Beauty", icon: "💄", color: "from-teal-500/25 to-slate-900/50" },
-    { id: "Sports & Fitness", label: "Sports", icon: "⚽", color: "from-emerald-600/25 to-slate-900/50" },
-    { id: "More Products", label: "All Items", icon: "🎁", color: "from-emerald-500/30 to-slate-900/50" }
+    { id: "Winter", label: "Winter", icon: "🧥", color: "from-blue-600/25 to-slate-900/50" },
+    { id: "Men's Fashion", label: "Men's Fashion", icon: "👔", color: "from-emerald-600/25 to-slate-900/50" },
+    { id: "Women's Fashion", label: "Women's Fashion", icon: "👗", color: "from-pink-600/25 to-slate-900/50" },
+    { id: "Home & Lifestyle", label: "Home & Lifestyle", icon: "🏠", color: "from-amber-600/25 to-slate-900/50" },
+    { id: "Foods", label: "Foods", icon: "🍃", color: "from-green-600/25 to-slate-900/50" },
+    { id: "Gadgets & Electronics", label: "Gadgets & Electronics", icon: "🎧", color: "from-cyan-600/25 to-slate-900/50" },
+    { id: "Kids Zone", label: "Kids Zone", icon: "🧸", color: "from-orange-600/25 to-slate-900/50" },
+    { id: "Other's", label: "Other's", icon: "📦", color: "from-purple-600/25 to-slate-900/50" }
   ];
 
   // Smart BD Address Keywords
@@ -29,32 +30,18 @@
     "chattogram", "chittagong", "চট্টগ্রাম", "sylhet", "সিলেট", "rajshahi", "রাজশাহী",
     "khulna", "খুলনা", "barishal", "barisal", "বরিশাল", "rangpur", "রংপুর",
     "mymensingh", "ময়মনসিংহ", "ময়মনসিংহ", "cumilla", "comilla", "কুমিল্লা",
-    "bogura", "bogra", "বগুড়া", "বগুড়া", "jashore", "jessore", "যশোর",
-    "cox", "কক্সবাজার", "feni", "ফেনী", "noakhali", "নোয়াখালী", "নোয়াখালী",
-    "tangail", "টাঙ্গাইল", "dinajpur", "দিনাজপুর", "kushtia", "কুষ্টিয়া", "কুষ্টিয়া",
-    "pabna", "পাবনা", "brahmanbaria", "ব্রাহ্মণবাড়িয়া", "sirajganj", "সিরাজগঞ্জ",
-    "faridpur", "ফরিদপুর", "chandpur", "চাঁদপুর", "jamalpur", "জামালপুর"
+    "bogura", "bogra", "বগুড়া", "boguṛa", "jashore", "jessore", "যশোর",
+    "cox", "কক্সবাজার", "feni", "ফেনী", "noakhali", "নোয়াখালী", "tangail", "টাঙ্গাইল"
   ];
 
   const DHAKA_CITY_KEYWORDS = [
     "dhaka", "ঢাকা", "mirpur", "মিরপুর", "uttara", "উত্তরা", "dhanmondi", "ধানমন্ডি",
     "gulshan", "গুলশান", "banani", "বনানী", "mohammadpur", "মোহাম্মদপুর", "badda", "বাড্ডা",
     "rampura", "রামপুরা", "motijheel", "মতিঝিল", "farmgate", "ফার্মগেট",
-    "jatrabari", "যাত্রাবাড়ী", "যাত্রাবাড়ি", "khilgaon", "খিলগাঁও",
-    "bashundhara", "basundhara", "বসুন্ধরা", "baridhara", "বারিধারা",
-    "wari", "ওয়ারী", "ওয়ারী", "lalbagh", "lalbag", "লালবাগ", "shyamoli", "শ্যামলী",
-    "kallyanpur", "কল্যাণপুর", "moghbazar", "মগবাজার", "malibagh", "মালিবাগ",
-    "tejgaon", "তেজগাঁও", "kafrul", "কাফরুল", "cantonment", "ক্যান্টনমেন্ট",
-    "shahbag", "শাহবাগ", "new market", "নিউ মার্কেট", "panthapath", "পান্থপথ",
-    "adabor", "আদাবর", "hazaribagh", "হাজারীবাগ", "sutrapur", "সূত্রাপুর",
-    "mugda", "মুগদা", "sabujbag", "সবুজবাগ", "paltan", "পল্টন", "ramna", "রমনা",
-    "nikunja", "নিকুঞ্জ", "khilkhet", "খিলক্ষেত", "kamrangirchar", "কামরাঙ্গীরচর",
-    "demra", "ডেমরা", "banasree", "বনশ্রী", "aftabnagar", "আফতাবনগর", "bosila", "বসিলা",
-    "pallabi", "পল্লবী", "shewrapara", "শেওড়াপাড়া", "kazipara", "কাজীপাড়া", "agargaon", "আগারগাঁও",
-    "mohakhali", "মহাখালী", "kalabagan", "কলাবাগান", "jigatala", "জিগাতলা",
-    "shantinagar", "শান্তিনগর", "kakrail", "কাকরাইল", "banglamotor", "বাংলামোটর",
-    "niketan", "নিকেতন", "turag", "তুরাগ", "dakshinkhan", "দক্ষিণখান", "uttarkhan", "উত্তরখান",
-    "gendaria", "গেন্ডারিয়া", "chawkbazar", "চকবাজার", "kotwali", "কোতোয়ালী", "bangshal", "বংশাল"
+    "jatrabari", "যাত্রাবাড়ী", "khilgaon", "খিলগাঁও", "bashundhara", "বসুন্ধরা",
+    "baridhara", "বারিধারা", "shyamoli", "শ্যামলী", "moghbazar", "মগবাজার",
+    "malibagh", "মালিবাগ", "tejgaon", "তেজগাঁও", "shahbag", "শাহবাগ",
+    "panthapath", "পান্থপথ", "kamrangirchar", "কামরাঙ্গীরচর", "banasree", "বনশ্রী", "mohakhali", "মহাখালী"
   ];
 
   function detectDeliveryArea(address) {
@@ -180,8 +167,7 @@
 
     if (grid) {
       grid.innerHTML = CATEGORIES.map((cat) => {
-        const isAllBtn = cat.id === "More Products";
-        const isActive = isAllBtn ? currentCategory === "ALL" : currentCategory === cat.id;
+        const isActive = currentCategory === cat.id;
         return `
           <button type="button" data-cat="${escapeHtml(cat.id)}" class="category-card ${isActive ? "active" : ""} shrink-0 w-24 sm:w-28 lg:w-auto rounded-2xl p-3 text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer">
             <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${cat.color} border border-emerald-500/25 flex items-center justify-center text-2xl">${cat.icon}</div>
@@ -192,8 +178,7 @@
 
       grid.querySelectorAll("[data-cat]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const cat = btn.getAttribute("data-cat");
-          selectCategory(cat === "More Products" ? "ALL" : cat);
+          selectCategory(btn.getAttribute("data-cat"));
         });
       });
     }
@@ -201,9 +186,9 @@
     if (dropdown) {
       dropdown.innerHTML =
         `<button type="button" data-cat="ALL" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-500/20 text-emerald-300 font-bold border-b border-emerald-500/15">✨ All Categories</button>` +
-        CATEGORIES.filter((c) => c.id !== "More Products").map((cat) => `
+        CATEGORIES.map((cat) => `
           <button type="button" data-cat="${escapeHtml(cat.id)}" class="w-full text-left px-4 py-2 text-xs hover:bg-emerald-500/20 text-slate-200 flex items-center gap-2">
-            <span>${cat.icon}</span><span>${escapeHtml(cat.id)}</span>
+            <span>${cat.icon}</span><span>${escapeHtml(cat.label)}</span>
           </button>
         `).join("");
 
@@ -265,7 +250,9 @@
     if (!grid) return;
 
     let filtered = [...allProducts];
-    if (currentCategory !== "ALL") filtered = filtered.filter((p) => p.category === currentCategory);
+    if (currentCategory !== "ALL") {
+      filtered = filtered.filter((p) => (p.category || "").toLowerCase() === currentCategory.toLowerCase());
+    }
     if (offersOnly) filtered = filtered.filter((p) => getProductProfitStats(p).totalProfit > 0);
     if (currentSearch.trim() !== "") {
       const q = currentSearch.toLowerCase();
@@ -285,9 +272,9 @@
       grid.innerHTML = `
         <div class="col-span-full text-center py-14 glass-panel rounded-2xl px-4">
           <p class="text-4xl mb-2">🛍️</p>
-          <h3 class="text-base sm:text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
-          <p class="text-xs text-slate-400 mb-4">আমাদের পাইকারি কালেকশনে সেরা পণ্য যোগ করার কাজ চলছে।</p>
-          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-5 py-2.5 rounded-full brand-btn text-white text-xs font-semibold inline-flex items-center gap-2"><span>💬</span><span>WhatsApp সাপোর্ট</span></a>
+          <h3 class="text-base sm:text-lg font-bold text-white mb-1">এই ক্যাটাগরিতে প্রোডাক্ট খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
+          <p class="text-xs text-slate-400 mb-4">আমাদের কালেকশনে নিয়মিত নতুন পণ্য যোগ হচ্ছে।</p>
+          <button onclick="window.resetCatFilter()" class="px-5 py-2.5 rounded-full brand-btn text-white text-xs font-semibold cursor-pointer">সব ক্যাটাগরি দেখুন</button>
         </div>
       `;
       return;
@@ -314,10 +301,10 @@
             </a>
 
             <div class="p-2.5 sm:p-4">
-              <p class="text-[10px] font-medium text-emerald-400 truncate">${escapeHtml(p.category || "General")}</p>
+              <p class="text-[10px] font-medium text-emerald-400 truncate">${escapeHtml(p.category || "Other's")}</p>
               <a href="${landingUrl}" class="block text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 hover:text-emerald-300">${escapeHtml(p.name)}</a>
               
-              <!-- Full Live Profit Breakdown Box -->
+              <!-- Live Profit Breakdown Box -->
               <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/25 space-y-1.5 text-[10px] sm:text-xs">
                 <div class="flex items-center justify-between border-b border-emerald-500/15 pb-1">
                   <div>
@@ -359,6 +346,12 @@
       `;
     }).join("");
   }
+
+  window.resetCatFilter = function () {
+    currentCategory = "ALL";
+    renderCategories();
+    renderProducts();
+  };
 
   window.copyProductDetails = function (productId) {
     const p = allProducts.find((x) => x.id === productId);

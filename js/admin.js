@@ -6,7 +6,7 @@
   };
   const ADMIN_PASS = cfg.ADMIN_PASSWORD || "chitro@2026";
 
-  // স্ক্রিনশটের নতুন 16টি ক্যাটাগরি তালিকা
+  // ক্যাটাগরি তালিকা
   const NEW_CATEGORIES = [
     "Winter",
     "Men's Fashion",
@@ -32,6 +32,10 @@
   let resellers = [];
   let fetchedSyncProducts = [];
   let selectedProductIds = new Set();
+
+  // রিয়েল-টাইম কন্ট্রোল ভেরিয়েবল (ডুপ্লিকেট কানেকশন আটকানোর জন্য)
+  let realtimeChannel = null;
+  let liveRefreshTimer = null;
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
@@ -73,18 +77,95 @@
 
   function getStatusBadge(status) {
     const s = (status || "pending").toLowerCase();
-    if (s === "pending") return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
+    if (s === "pending" || s === "unverified") return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
     if (s === "confirmed") return "bg-blue-500/20 text-blue-300 border border-blue-500/40";
     if (s === "shipped") return "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
     if (s === "delivered" || s === "verified" || s === "paid") return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
     return "bg-red-500/20 text-red-300 border border-red-500/40";
   }
 
+  function cleanupRealtime() {
+    const sb = getSupabase();
+    if (sb && realtimeChannel) {
+      try {
+        sb.removeChannel(realtimeChannel);
+      } catch (e) { console.warn(e); }
+      realtimeChannel = null;
+    }
+    if (liveRefreshTimer) {
+      clearTimeout(liveRefreshTimer);
+      liveRefreshTimer = null;
+    }
+  }
+
   function checkLockState() {
     const isUnlocked = sessionStorage.getItem("cmr_admin_unlocked") === "1";
-    document.getElementById("admin-lock-screen").classList.toggle("hidden", isUnlocked);
-    document.getElementById("admin-app-wrapper").classList.toggle("hidden", !isUnlocked);
-    if (isUnlocked) initAdmin();
+    document.getElementById("admin-lock-screen")?.classList.toggle("hidden", isUnlocked);
+    document.getElementById("admin-app-wrapper")?.classList.toggle("hidden", !isUnlocked);
+    if (isUnlocked) {
+      initAdmin();
+    } else {
+      cleanupRealtime();
+    }
+  }
+
+  async function fetchAllAdminData() {
+    const sb = getSupabase();
+    if (!sb) return false;
+    try {
+      const [prodRes, ordRes, wdRes, profRes] = await Promise.all([
+        sb.from("products").select("*").order("created_at", { ascending: false }),
+        sb.from("orders").select("*").order("created_at", { ascending: false }),
+        sb.from("withdrawals").select("*").order("created_at", { ascending: false }),
+        sb.from("profiles").select("*").order("created_at", { ascending: false })
+      ]);
+      if (prodRes.data) products = prodRes.data;
+      if (ordRes.data) orders = ordRes.data;
+      if (wdRes.data) withdrawals = wdRes.data;
+      if (profRes.data) resellers = profRes.data;
+      return true;
+    } catch (err) {
+      console.warn("Data fetch error:", err);
+      return false;
+    }
+  }
+
+  function renderAllSections() {
+    renderOverview();
+    renderOrders();
+    renderProducts();
+    renderResellers();
+    renderWithdrawals();
+  }
+
+  function scheduleLiveRefresh() {
+    if (sessionStorage.getItem("cmr_admin_unlocked") !== "1") return;
+    if (liveRefreshTimer) clearTimeout(liveRefreshTimer);
+    liveRefreshTimer = setTimeout(async () => {
+      const ok = await fetchAllAdminData();
+      if (ok) renderAllSections();
+    }, 400);
+  }
+
+  function setupRealtimeSubscription() {
+    const sb = getSupabase();
+    if (!sb || realtimeChannel) return;
+
+    realtimeChannel = sb
+      .channel("cmr-admin-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
+        scheduleLiveRefresh();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        scheduleLiveRefresh();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
+        scheduleLiveRefresh();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "withdrawals" }, () => {
+        scheduleLiveRefresh();
+      })
+      .subscribe();
   }
 
   async function initAdmin() {
@@ -96,22 +177,11 @@
     }
     if (statusEl) { statusEl.textContent = "Supabase Live"; statusEl.className = "font-bold text-emerald-400"; }
 
-    try {
-      const [prodRes, ordRes, wdRes, profRes] = await Promise.all([
-        sb.from("products").select("*").order("created_at", { ascending: false }),
-        sb.from("orders").select("*").order("created_at", { ascending: false }),
-        sb.from("withdrawals").select("*").order("created_at", { ascending: false }),
-        sb.from("profiles").select("*").order("created_at", { ascending: false })
-      ]);
-      products = prodRes.data || [];
-      orders = ordRes.data || [];
-      withdrawals = wdRes.data || [];
-      resellers = profRes.data || [];
-    } catch (err) { console.warn(err); }
-
+    await fetchAllAdminData();
     populateCategoryDropdowns();
-    renderOverview(); renderOrders(); renderProducts(); renderResellers(); renderWithdrawals();
+    renderAllSections();
     loadSupplierVault();
+    setupRealtimeSubscription();
   }
 
   // Populate new categories into all Admin Dropdowns automatically
@@ -173,27 +243,40 @@
     const sId = document.getElementById("supplier-vault-select")?.value || "mohasagor";
     try {
       const saved = JSON.parse(localStorage.getItem(`cmr_supplier_${sId}`) || "{}");
-      if (saved.preset) document.getElementById("sync-preset").value = saved.preset;
-      if (saved.url) document.getElementById("sync-url").value = saved.url;
-      if (saved.key1) document.getElementById("sync-key-1").value = saved.key1;
-      if (saved.key2) document.getElementById("sync-key-2").value = saved.key2;
-      if (saved.minAdminProfit) document.getElementById("sync-min-admin-profit").value = saved.minAdminProfit;
-      if (saved.commPercent) document.getElementById("sync-comm-percent").value = saved.commPercent;
-      if (saved.extraPercent) document.getElementById("sync-extra-percent").value = saved.extraPercent;
-      if (saved.minFloor) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
-      if (saved.defaultCat) document.getElementById("sync-default-cat").value = saved.defaultCat;
-      if (saved.pageRange) document.getElementById("sync-page-range").value = saved.pageRange;
+      if (saved.preset && document.getElementById("sync-preset")) document.getElementById("sync-preset").value = saved.preset;
+      if (saved.url && document.getElementById("sync-url")) document.getElementById("sync-url").value = saved.url;
+      if (saved.key1 && document.getElementById("sync-key-1")) document.getElementById("sync-key-1").value = saved.key1;
+      if (saved.key2 && document.getElementById("sync-key-2")) document.getElementById("sync-key-2").value = saved.key2;
+      if (saved.minAdminProfit && document.getElementById("sync-min-admin-profit")) document.getElementById("sync-min-admin-profit").value = saved.minAdminProfit;
+      if (saved.commPercent && document.getElementById("sync-comm-percent")) document.getElementById("sync-comm-percent").value = saved.commPercent;
+      if (saved.extraPercent && document.getElementById("sync-extra-percent")) document.getElementById("sync-extra-percent").value = saved.extraPercent;
+      if (saved.minFloor && document.getElementById("sync-min-profit-floor")) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
+      if (saved.defaultCat && document.getElementById("sync-default-cat")) document.getElementById("sync-default-cat").value = saved.defaultCat;
+      if (saved.pageRange && document.getElementById("sync-page-range")) document.getElementById("sync-page-range").value = saved.pageRange;
     } catch (e) { console.warn(e); }
   }
 
   // 1. OVERVIEW
   function renderOverview() {
+    const now = new Date();
     const pendingOrders = orders.filter((o) => o.status === "pending").length;
-    const pendingVerify = resellers.filter((r) => r.verification_status === "pending").length;
+    // ফিক্স: এখন unverified এবং pending দুইটাই কাউন্ট হবে
+    const pendingVerify = resellers.filter((r) => !r.verification_status || r.verification_status === "pending" || r.verification_status === "unverified").length;
+    const verifiedUsers = resellers.filter((r) => r.verification_status === "verified").length;
     const pendingPayouts = withdrawals.filter((w) => w.status === "pending");
     const totalSales = orders.reduce((s, o) => s + Number(o.selling_price || 0), 0);
     const totalResellerProfit = orders.reduce((s, o) => s + Number(o.profit || 0), 0);
     const stockOutCount = products.filter((p) => Number(p.stock) <= 0).length;
+
+    const newUsers24h = resellers.filter((r) => {
+      if (!r.created_at) return false;
+      return (now - new Date(r.created_at)) < (24 * 60 * 60 * 1000);
+    }).length;
+
+    const todayLogins = resellers.filter((r) => {
+      if (!r.last_login) return false;
+      return new Date(r.last_login).toDateString() === now.toDateString();
+    }).length;
 
     let totalAdminNetProfit = 0;
     orders.forEach((o) => {
@@ -207,18 +290,28 @@
       }
     });
 
-    document.getElementById("stat-total-orders").textContent = orders.length;
-    document.getElementById("stat-pending-orders-sub").textContent = `${pendingOrders} টি পেন্ডিং`;
-    document.getElementById("stat-admin-net-profit").textContent = `${cfg.CURRENCY}${totalAdminNetProfit}`;
-    document.getElementById("stat-total-sales").textContent = `${cfg.CURRENCY}${totalSales}`;
-    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${totalResellerProfit}`;
-    document.getElementById("stat-pending-payout-sub").textContent = `${cfg.CURRENCY}${pendingPayouts.reduce((s, w) => s + Number(w.amount || 0), 0)} পেন্ডিং`;
-    document.getElementById("stat-total-products").textContent = products.length;
-    document.getElementById("stat-low-stock-sub").textContent = `${stockOutCount} টি Stock Out`;
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-    document.getElementById("badge-pending-orders").textContent = pendingOrders;
-    document.getElementById("badge-pending-verifications").textContent = pendingVerify;
-    document.getElementById("badge-pending-payouts").textContent = pendingPayouts.length;
+    setEl("stat-total-orders", orders.length);
+    setEl("stat-pending-orders-sub", `${pendingOrders} টি পেন্ডিং`);
+    setEl("stat-admin-net-profit", `${cfg.CURRENCY}${totalAdminNetProfit}`);
+    setEl("stat-total-sales", `${cfg.CURRENCY}${totalSales}`);
+    setEl("stat-reseller-profit", `${cfg.CURRENCY}${totalResellerProfit}`);
+    setEl("stat-pending-payout-sub", `${cfg.CURRENCY}${pendingPayouts.reduce((s, w) => s + Number(w.amount || 0), 0)} পেন্ডিং`);
+    setEl("stat-total-products", products.length);
+    setEl("stat-low-stock-sub", `${stockOutCount} টি Stock Out`);
+
+    // স্মার্ট রিসেলার অ্যানালিটিক্স (HTML-এ থাকলে অটো আপডেট হবে)
+    setEl("stat-total-users", resellers.length);
+    setEl("stat-verified-users", verifiedUsers);
+    setEl("stat-pending-verify", pendingVerify);
+    setEl("stat-new-users", newUsers24h);
+    setEl("stat-today-login", todayLogins);
+
+    // সাইডবার ব্যাজ
+    setEl("badge-pending-orders", pendingOrders);
+    setEl("badge-pending-verifications", pendingVerify);
+    setEl("badge-pending-payouts", pendingPayouts.length);
 
     const verifyAlert = document.getElementById("overview-pending-verify-alert");
     if (verifyAlert) {
@@ -267,8 +360,6 @@
       const matched = products.find((p) => (o.product_id && p.id === o.product_id) || (o.product_sku && p.sku === o.product_sku));
       const wholesale = Number(o.reseller_price || 0);
       const supplierCost = matched && Number(matched.supplier_price) > 0 ? Number(matched.supplier_price) * Number(o.quantity || 1) : 0;
-      const commission = matched && Number(matched.commission) > 0 ? Number(matched.commission) * Number(o.quantity || 1) : 0;
-      const adminNet = Math.max(0, wholesale - supplierCost - commission);
 
       return `
         <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
@@ -355,7 +446,9 @@
     const selectAll = document.getElementById("prod-select-all");
     if (cnt) cnt.textContent = selectedProductIds.size;
     if (bar) bar.classList.toggle("hidden", selectedProductIds.size === 0);
-    if (selectAll && products.length > 0) selectAll.checked = selectedProductIds.size === products.length;
+    if (selectAll) {
+      selectAll.checked = products.length > 0 && selectedProductIds.size === products.length;
+    }
   }
 
   window.toggleProductStock = async function (prodId, newStock) {
@@ -370,7 +463,7 @@
     renderProducts(); renderOverview();
   };
 
-  // 3. PRODUCTS TABLE WITH NEW CATEGORIES
+  // 3. PRODUCTS TABLE
   function renderProducts() {
     const table = document.getElementById("admin-products-table");
     if (!table) return;
@@ -572,45 +665,15 @@
     return [...new Set(rawImgs.filter(Boolean))];
   }
 
-  // স্ক্রিনশটের নতুন ৮টি ক্যাটাগরি ও সাব-ক্যাটাগরি স্মার্ট অটো-ডিটেক্টর
   function autoDetectCategory(name, desc) {
     const txt = (name + " " + desc).toLowerCase();
-
-    // 1. Winter (শীতকালীন পোশাক, হুডি, জ্যাকেট, উইন্টার কম্বো)
-    if (/(hoodie|winter|jacket|sweater|balaclava|muffler|blazer|হুডি|শীত|জ্যাকেট|সোয়েটার)/i.test(txt)) {
-      return "Winter";
-    }
-
-    // 2. Kids Zone (বাচ্চাদের জামা, খেলনা, বেবি আইটেম)
-    if (/(kid|kids|baby|child|toy|toys|talking book|বাচ্চা|বেবি|খেলনা)/i.test(txt)) {
-      return "Kids Zone";
-    }
-
-    // 3. Women's Fashion (শাড়ি, থ্রি-পিস, কুর্তি, আবায়া, বোরকা)
-    if (/(saree|shari|kurti|three piece|abaya|burka|borkha|hijab|gown|women|লেডিস|শাড়ি|বোরকা)/i.test(txt)) {
-      return "Women's Fashion";
-    }
-
-    // 4. Foods (মধু, ঘি, বাদাম, চা, ফুডস)
-    if (/(food|honey|ghee|oil|tea|chia|nut|dry fruit|মসলা|মধু|ঘি)/i.test(txt)) {
-      return "Foods";
-    }
-
-    // 5. Gadgets & Electronics (রাউটার, ব্লুটুথ, নেকব্যান্ড, ইউপিএস, হেডফোন, স্মার্টওয়াচ)
-    if (/(gadget|electronic|headphone|earbud|bluetooth|neckband|ups|router|speaker|smart watch|watch|cable|charger|fan|light|ঘড়ি|হেডফোন)/i.test(txt)) {
-      return "Gadgets & Electronics";
-    }
-
-    // 6. Home & Lifestyle (আতর, টুপি, জায়নামাজ, বোতল, কিচেন আইটেম, হোম প্রডাক্ট)
-    if (/(attar|tupi|combo|prayer|bottle|cup|dispenser|home|kitchen|lamp|wall|clock|lifestyle|আতর|টুপি)/i.test(txt)) {
-      return "Home & Lifestyle";
-    }
-
-    // 7. Men's Fashion (পাঞ্জাবি, গ্যাবার্ডিন প্যান্ট, চেক শার্ট, টি-শার্ট, ট্রাউজার)
-    if (/(panjabi|shirt|pant|gabardine|t-shirt|trouser|polo|jersey|men|পাঞ্জাবি|প্যান্ট|শার্ট|টি-শার্ট)/i.test(txt)) {
-      return "Men's Fashion";
-    }
-
+    if (/(hoodie|winter|jacket|sweater|balaclava|muffler|blazer|হুডি|শীত|জ্যাকেট|সোয়েটার)/i.test(txt)) return "Winter";
+    if (/(kid|kids|baby|child|toy|toys|talking book|বাচ্চা|বেবি|খেলনা)/i.test(txt)) return "Kids Zone";
+    if (/(saree|shari|kurti|three piece|abaya|burka|borkha|hijab|gown|women|লেডিস|শাড়ি|বোরকা)/i.test(txt)) return "Women's Fashion";
+    if (/(food|honey|ghee|oil|tea|chia|nut|dry fruit|মসলা|মধু|ঘি)/i.test(txt)) return "Foods";
+    if (/(gadget|electronic|headphone|earbud|bluetooth|neckband|ups|router|speaker|smart watch|watch|cable|charger|fan|light|ঘড়ি|হেডফোন)/i.test(txt)) return "Gadgets & Electronics";
+    if (/(attar|tupi|combo|prayer|bottle|cup|dispenser|home|kitchen|lamp|wall|clock|lifestyle|আতর|টুপি)/i.test(txt)) return "Home & Lifestyle";
+    if (/(panjabi|shirt|pant|gabardine|t-shirt|trouser|polo|jersey|men|পাঞ্জাবি|প্যান্ট|শার্ট|টি-শার্ট)/i.test(txt)) return "Men's Fashion";
     return "Other's";
   }
 
@@ -831,8 +894,9 @@
 
     listEl.innerHTML = filtered.map((r) => {
       const st = r.verification_status || "unverified";
+      const isVerified = st === "verified";
       return `
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs ${isVerified ? "border border-emerald-500/30" : ""}">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 pb-2.5">
             <div><strong class="text-sm text-white">${escapeHtml(r.full_name || "Unnamed")}</strong><span class="text-slate-400 ml-2">${escapeHtml(r.email || "")}</span></div>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(st)}">${st.toUpperCase()}</span>
@@ -841,7 +905,10 @@
             <div><span class="text-[10px] text-slate-400 block">মোবাইল ও ঠিকানা</span><p class="font-bold text-emerald-300">${escapeHtml(r.phone || "N/A")}</p><p class="text-slate-300">${escapeHtml(r.address || "ঠিকানা নেই")}</p></div>
             <div><span class="text-[10px] text-slate-400 block">Facebook ও পেমেন্ট</span>${r.fb_link ? `<a href="${escapeHtml(r.fb_link)}" target="_blank" class="text-emerald-400 underline block truncate">🔗 Facebook Page</a>` : `<span class="text-slate-500">FB লিংক নেই</span>`}<p class="text-slate-300 mt-0.5">${escapeHtml(r.payment_method || "bKash")}: ${escapeHtml(r.payment_number || "N/A")}</p></div>
             <div class="flex flex-wrap items-center sm:justify-end gap-1.5">
-              <button onclick="window.setResellerStatus('${r.id}', 'verified')" class="px-3 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">✅ Approve</button>
+              ${isVerified
+                ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold">✅ Verified</span>`
+                : `<button onclick="window.setResellerStatus('${r.id}', 'verified')" class="px-3 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">✅ Approve</button>`
+              }
               <button onclick="window.setResellerStatus('${r.id}', 'rejected')" class="px-3 py-1.5 rounded-xl bg-amber-600/30 text-amber-200 font-bold cursor-pointer">❌ Reject</button>
               <button onclick="window.setResellerStatus('${r.id}', 'blocked')" class="px-3 py-1.5 rounded-xl bg-red-600/30 text-red-200 font-bold cursor-pointer">🚫 Block</button>
             </div>
@@ -921,7 +988,11 @@
       } else document.getElementById("admin-lock-error").classList.remove("hidden");
     });
 
-    document.getElementById("admin-lock-btn")?.addEventListener("click", () => { sessionStorage.removeItem("cmr_admin_unlocked"); checkLockState(); });
+    document.getElementById("admin-lock-btn")?.addEventListener("click", () => {
+      sessionStorage.removeItem("cmr_admin_unlocked");
+      checkLockState();
+    });
+
     document.querySelectorAll(".admin-tab-btn").forEach((btn) => btn.addEventListener("click", () => window.switchTab(btn.getAttribute("data-tab"))));
     document.getElementById("mobile-admin-toggle")?.addEventListener("click", () => document.getElementById("admin-sidebar")?.classList.toggle("hidden"));
     document.getElementById("orders-search-input")?.addEventListener("input", renderOrders);
@@ -941,7 +1012,7 @@
     document.getElementById("bulk-instock-btn")?.addEventListener("click", () => bulkUpdateStock(20));
     document.getElementById("bulk-stockout-btn")?.addEventListener("click", () => bulkUpdateStock(0));
 
-    // Bulk Category Change with New Categories
+    // Bulk Category Change
     document.getElementById("bulk-cat-btn")?.addEventListener("click", async () => {
       const ids = Array.from(selectedProductIds).map(Number);
       const newCat = document.getElementById("bulk-cat-select").value;
@@ -954,6 +1025,7 @@
       renderProducts();
     });
 
+    // Bulk Selling Price Adjust
     document.getElementById("bulk-profit-adjust-btn")?.addEventListener("click", async () => {
       const ids = Array.from(selectedProductIds).map(Number);
       const adjustVal = Number(document.getElementById("bulk-profit-val").value || 0);
@@ -980,6 +1052,42 @@
       renderProducts();
     });
 
+    // Bulk Manual Commission Update (সিলেক্ট করে ম্যানুয়ালি কমিশন সেট)
+    document.getElementById("bulk-commission-update-btn")?.addEventListener("click", async () => {
+      const ids = Array.from(selectedProductIds).map(Number);
+      const rawVal = document.getElementById("bulk-commission-val")?.value;
+      const newComm = Number(rawVal);
+
+      if (ids.length === 0) {
+        window.showToast("প্রোডাক্ট সিলেক্ট করুন!", "error");
+        return;
+      }
+      if (rawVal === "" || isNaN(newComm) || newComm < 0) {
+        window.showToast("সঠিক কমিশন অ্যামাউন্ট লিখুন!", "error");
+        return;
+      }
+
+      const sb = getSupabase();
+      if (sb) {
+        const { error } = await sb.from("products").update({ commission: newComm }).in("id", ids);
+        if (error) {
+          window.showToast("আপডেট করতে সমস্যা হয়েছে: " + error.message, "error");
+          return;
+        }
+      }
+
+      products.forEach((p) => {
+        if (selectedProductIds.has(String(p.id))) {
+          p.commission = newComm;
+        }
+      });
+
+      selectedProductIds.clear();
+      window.showToast(`${ids.length}টি প্রোডাক্টের কমিশন ৳${newComm} সেট হয়েছে!`);
+      renderProducts();
+      renderOverview();
+    });
+
     document.getElementById("bulk-delete-btn")?.addEventListener("click", async () => {
       const ids = Array.from(selectedProductIds).map(Number);
       if (ids.length === 0) return;
@@ -990,40 +1098,6 @@
       selectedProductIds.clear();
       window.showToast(`${ids.length}টি প্রোডাক্ট ডিলিট হয়েছে!`);
       renderProducts(); renderOverview();
-    });
-    document.getElementById("bulk-commission-update-btn")?.addEventListener("click", async () => {
-      const ids = Array.from(selectedProductIds).map(Number);
-      const newComm = Number(document.getElementById("bulk-commission-val").value);
-      
-      if (ids.length === 0) { 
-        window.showToast("প্রোডাক্ট সিলেক্ট করুন!", "error"); 
-        return; 
-      }
-      
-      if (isNaN(newComm)) {
-        window.showToast("সঠিক কমিশন অ্যামাউন্ট লিখুন!", "error");
-        return;
-      }
-
-      const sb = getSupabase();
-      if (sb) {
-        const { error } = await sb.from("products").update({ commission: newComm }).in("id", ids);
-        if (error) { 
-          window.showToast("আপডেট করতে সমস্যা হয়েছে: " + error.message, "error"); 
-          return; 
-        }
-      }
-      
-      products.forEach((p) => { 
-        if (selectedProductIds.has(String(p.id))) {
-          p.commission = newComm;
-        } 
-      });
-      
-      selectedProductIds.clear();
-      window.showToast(`${ids.length}টি প্রোডাক্টের কমিশন ৳${newComm} সেট হয়েছে!`);
-      
-      renderProducts(); 
     });
 
     ["prod-supplier-price", "prod-reseller-price", "prod-suggested-price", "prod-commission"].forEach((id) => {
@@ -1125,26 +1199,3 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindEvents);
   else bindEvents();
 })();
-
-// রিয়েল-টাইম লাইভ আপডেটের জন্য লিসেনার
-const sb = getSupabase();
-if (sb) {
-  sb.channel('db-changes')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-      console.log('Profiles updated');
-      initAdmin();
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-      console.log('Orders updated');
-      initAdmin();
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-      console.log('Products updated');
-      initAdmin();
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, () => {
-      console.log('Withdrawals updated');
-      initAdmin();
-    })
-    .subscribe();
-}

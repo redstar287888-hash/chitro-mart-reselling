@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Master Admin Panel | Chitro Mart Reselling</title>
   
-  <!-- Favicon with Absolute Path -->
+  <!-- Browser Tab Icon (Favicon) -->
   <link rel="icon" type="image/png" href="/favicon.png" />
   
-  <!-- Tailwind CSS & Styles with Absolute Path -->
+  <!-- Tailwind CSS & Styles -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css" />
   
@@ -402,11 +402,24 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
-  <!-- Modular Scripts with Universal Absolute Paths -->
+  <!-- 1. Direct Inlined Config (Never Fails, No 404) -->
+  <script>
+    window.APP_CONFIG = {
+      SITE_NAME: "Chitro Mart Reselling",
+      SHORT_NAME: "Chitro Mart",
+      WHATSAPP_NUMBER: "8801767068529",
+      DELIVERY_DHAKA: 70,
+      DELIVERY_OUTSIDE: 120,
+      CURRENCY: "৳",
+      SUPABASE_URL: "https://dhskoggzazqroylpugua.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_gCPTfM_glcPpQuIB2-U2ww_u_zVy1DB"
+    };
+  </script>
+
+  <!-- 2. Supabase Official Library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/supabase-client.js"></script>
-  <script src="/js/demo-data.js"></script>
+  
+  <!-- 3. Admin Engine -->
   <script src="/js/admin.js"></script>
 </body>
 </html>

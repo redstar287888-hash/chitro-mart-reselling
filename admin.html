@@ -4,9 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Master Admin Panel | Chitro Mart Reselling</title>
-  <link rel="icon" type="image/png" href="favicon.png" />
+  
+  <!-- Favicon with Absolute Path -->
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  
+  <!-- Tailwind CSS & Styles with Absolute Path -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  
   <style>
     .admin-tab-btn.active {
       background: linear-gradient(135deg, rgba(147, 51, 234, 0.4) 0%, rgba(34, 197, 94, 0.2) 100%);
@@ -26,7 +31,7 @@
   <!-- Mobile Top Bar -->
   <header class="md:hidden bg-[#0d061f] border-b border-purple-500/20 px-4 py-3 flex items-center justify-between z-30">
     <div class="flex items-center gap-2">
-      <img src="favicon.png" alt="CMR" class="w-8 h-8 object-contain" />
+      <img src="/favicon.png" alt="CMR" class="w-8 h-8 object-contain" />
       <span class="font-bold text-white text-sm">CMR Master Admin</span>
     </div>
     <button id="mobile-admin-toggle" class="p-2 rounded-lg bg-white/5 text-purple-300">☰</button>
@@ -35,14 +40,14 @@
   <!-- Left Sidebar Navigation -->
   <aside id="admin-sidebar" class="hidden md:flex flex-col w-64 bg-[#0c061c] border-r border-purple-500/20 p-4 shrink-0 min-h-screen z-40 fixed md:static inset-y-0 left-0">
     <div class="flex items-center gap-3 pb-6 border-b border-purple-500/20">
-      <img src="favicon.png" alt="CMR" class="w-10 h-10 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
+      <img src="/favicon.png" alt="CMR" class="w-10 h-10 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
       <div>
         <h2 class="text-base font-extrabold text-white leading-tight">Chitro <span class="text-green-400">Mart</span></h2>
         <span class="text-[10px] tracking-widest text-purple-400 font-mono uppercase">Master Panel</span>
       </div>
     </div>
 
-    <!-- Live Notice Badge / Database Status -->
+    <!-- Live Database Status -->
     <div class="mt-4 p-2.5 rounded-xl bg-purple-950/40 border border-purple-500/20 text-[11px] flex items-center justify-between">
       <span class="text-slate-400">DB Status:</span>
       <span id="admin-db-status" class="font-bold text-emerald-400">Connecting...</span>
@@ -78,7 +83,7 @@
 
     <!-- Bottom Actions -->
     <div class="pt-4 border-t border-purple-500/20 space-y-2">
-      <a href="index.html" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-purple-300 transition">
+      <a href="/index.html" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-purple-300 transition">
         <span>🏪</span><span>Back to Main Shop</span>
       </a>
       <button id="admin-logout-btn" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-xs text-red-200 cursor-pointer transition">
@@ -300,7 +305,7 @@
             <label class="block text-slate-300 mb-1">ক্যাটাগরি *</label>
             <select id="prod-category" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none">
               <option value="Fashion (Clothes)">Fashion (Clothes)</option>
-              <option value="Shoes & Footwear">Shoes & Footwear)</option>
+              <option value="Shoes & Footwear">Shoes & Footwear</option>
               <option value="Bags & Accessories">Bags & Accessories</option>
               <option value="Electronics & Gadgets">Electronics & Gadgets</option>
               <option value="Home & Kitchen">Home & Kitchen</option>
@@ -397,11 +402,11 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
-  <!-- Modular Scripts -->
+  <!-- Modular Scripts with Universal Absolute Paths -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js"></script>
-  <script src="js/supabase-client.js"></script>
-  <script src="js/demo-data.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/supabase-client.js"></script>
+  <script src="/js/demo-data.js"></script>
+  <script src="/js/admin.js"></script>
 </body>
 </html>

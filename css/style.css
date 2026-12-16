@@ -3,10 +3,6 @@
 :root {
   --bg-dark: #070312;
   --bg-card: #110924;
-  --bg-card-hover: #190e36;
-  --purple-main: #8b5cf6;
-  --purple-bright: #a855f7;
-  --purple-deep: #6d28d9;
   --border-glow: rgba(168, 85, 247, 0.28);
 }
 
@@ -21,27 +17,8 @@ body {
   background-color: var(--bg-dark);
   color: #f8fafc;
   overflow-x: hidden;
-  background-image:
-    radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.16), transparent 35%),
-    radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.14), transparent 35%);
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #0a0518;
-}
-::-webkit-scrollbar-thumb {
-  background: #4c1d95;
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #7c3aed;
-}
-
-/* Purple Glow Effects */
 .purple-gradient-btn {
   background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
   box-shadow: 0 4px 20px rgba(147, 51, 234, 0.4);
@@ -65,18 +42,6 @@ body {
   border: 1px solid var(--border-glow);
 }
 
-.category-card {
-  background: linear-gradient(180deg, rgba(28, 15, 58, 0.9) 0%, rgba(14, 8, 30, 0.95) 100%);
-  border: 1px solid rgba(168, 85, 247, 0.22);
-  transition: all 0.25s ease;
-}
-.category-card:hover,
-.category-card.active {
-  border-color: #a855f7;
-  box-shadow: 0 0 22px rgba(168, 85, 247, 0.35);
-  transform: translateY(-3px);
-}
-
 .product-card {
   background: linear-gradient(180deg, #140b2b 0%, #0d071d 100%);
   border: 1px solid rgba(168, 85, 247, 0.22);
@@ -88,12 +53,6 @@ body {
   transform: translateY(-4px);
 }
 
-.cta-purple-banner {
-  background: linear-gradient(90deg, #4c1d95 0%, #7e22ce 50%, #581c87 100%);
-  border: 1px solid rgba(192, 132, 252, 0.4);
-}
-
-/* Toast Notification */
 @keyframes slideInUp {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }

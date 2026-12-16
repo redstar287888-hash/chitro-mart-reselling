@@ -88,7 +88,6 @@
     loadSavedSyncInputs();
   }
 
-  // AUTO-SAVE & RECALL SYNC INPUTS (Prevents data loss on refresh)
   function saveSyncInputs() {
     const data = {
       preset: document.getElementById("sync-preset")?.value,
@@ -333,7 +332,7 @@
     renderProducts(); renderOverview();
   };
 
-  // SMART AUTO-CATEGORY DETECTOR & NO-DUPLICATE
+  // SMART AUTO-CATEGORY & STRICT FILTERING ENGINE
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -367,12 +366,11 @@
     return [...new Set(rawImgs.filter(Boolean))];
   }
 
-  function autoDetectCategory(name, desc, defaultCat) {
-    if (defaultCat !== "ALL") return defaultCat;
+  function autoDetectCategory(name, desc) {
     const txt = (name + " " + desc).toLowerCase();
-    if (/(pant|shirt|hoodie|panjabi|saree|kurti|t-shirt|trouser|kasha|three piece|abaya|burka|gown|jacket|sweater)/i.test(txt)) return "Fashion (Clothes)";
-    if (/(shoe|sneaker|loafer|sandal|boot|sandal|জুতা)/i.test(txt)) return "Shoes & Footwear";
-    if (/(bag|backpack|wallet|purse|sunglass|watch|belt|capsule|bag|ব্যাগ)/i.test(txt)) return "Bags & Accessories";
+    if (/(pant|shirt|hoodie|panjabi|saree|kurti|t-shirt|trouser|kasha|three piece|abaya|burka|gown|jacket|sweater|শার্ট|প্যান্ট|হূডি|পাঞ্জাবি)/i.test(txt)) return "Fashion (Clothes)";
+    if (/(shoe|sneaker|loafer|sandal|boot|জুতা)/i.test(txt)) return "Shoes & Footwear";
+    if (/(bag|backpack|wallet|purse|sunglass|watch|belt|ব্যাগ|ওয়াচ)/i.test(txt)) return "Bags & Accessories";
     if (/(headphone|earbuds|charger|cable|router|speaker|smart watch|microphone|power bank|adapter|holder|lamp|pumps|dispenser|fan|blender)/i.test(txt)) return "Electronics & Gadgets";
     if (/(kitchen|bottle|blender|knife|chop|spatula|pan|cooker|bamboo|mug|cup)/i.test(txt)) return "Home & Kitchen";
     if (/(mascara|lipstick|cream|serum|oil|perfume|soap|shampoo|skin|face)/i.test(txt)) return "Beauty & Personal Care";
@@ -388,7 +386,6 @@
     let origin = "";
     try { if (sourceUrl) origin = new URL(sourceUrl).origin; } catch {}
 
-    // Existing SKUs & Names in database to prevent duplicates
     const existingSkus = new Set(products.map(p => (p.sku || "").toLowerCase()));
     const existingNames = new Set(products.map(p => (p.name || "").toLowerCase()));
 
@@ -400,13 +397,14 @@
       const name = String(item.name || item.title || item.product_name || "Imported Product");
       const sku = String(item.sku || item.product_code || item.code || "API-" + (item.id || idx + 1));
       const desc = String(item.description || item.short_description || item.details || "").replace(/<[^>]*>?/gm, "").slice(0, 600);
-      const finalCat = autoDetectCategory(name, desc, chosenCat);
+      
+      const assignedCat = autoDetectCategory(name, desc);
 
       return {
         selected: true,
         sku,
         name,
-        category: finalCat,
+        category: assignedCat,
         base_price: basePrice,
         reseller_price: wholesale,
         suggested_price: suggested,
@@ -418,8 +416,10 @@
       };
     }).filter((p) => {
       if (!p.name || p.reseller_price <= 0) return false;
-      // Filter by chosen category if specific category was picked
+
+      // STRICT CATEGORY FILTERING: Only keep if chosenCat is ALL, or matches exact assigned category
       if (chosenCat !== "ALL" && p.category !== chosenCat) return false;
+
       // 100% Anti-Duplicate Check
       if (existingSkus.has(p.sku.toLowerCase()) || existingNames.has(p.name.toLowerCase())) return false;
       return true;
@@ -436,7 +436,7 @@
 
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      summary.textContent = `ফिल्টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি (Auto-Detected)" : chosenCat} (আগে থেকে ডাটাবেসে থাকা ডুপ্লিকেট প্রোডাক্ট স্বয়ংক্রিয়ভাবে বাদ দেওয়া হয়েছে)`;
+      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি (Auto-Detected)" : chosenCat} (অন্যান্য ক্যাটাগরি এবং ডুপ্লিকেট পণ্য স্বয়ংক্রিয়ভাবে বাদ দেওয়া হয়েছে)`;
     }
 
     if (fetchedSyncProducts.length === 0) {
@@ -512,7 +512,7 @@
         document.getElementById("sync-json-box").classList.add("hidden");
         window.showToast(`${fetchedSyncProducts.length}টি নতুন ইউনিক প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
       } else {
-        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই (সবগুলো আগেই ইমপোর্ট করা হয়েছে)।", "error");
+        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই (অথবা আপনার সিলেক্ট করা ক্যাটাগরির সাথে মিলেনি)।", "error");
       }
     } catch (err) {
       window.showToast("সমস্যা: " + err.message, "error");
@@ -705,7 +705,7 @@
 
       if (error) { window.showToast("ইমপোর্ট সমস্যা: " + error.message, "error"); return; }
       products = [...(data || toImport), ...products];
-      window.showToast(`অভিনন্দন! ${toImport.length}টি নতুন ইউনিক প্রোডাক্ট লাইভ হয়েছে!`);
+      window.showToast(`অভিনন্দন! ${toImport.length}টি প্রোডাক্ট আপনার সাইটে লাইভ হয়ে গেছে!`);
       document.getElementById("sync-preview-area").classList.add("hidden");
       renderProducts(); renderOverview(); window.switchTab("products");
     });

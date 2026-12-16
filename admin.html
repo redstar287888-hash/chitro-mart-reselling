@@ -178,9 +178,12 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold text-white">Master Catalog & Stock Control</h2>
-            <p class="text-xs text-slate-400">স্টক বাটনে ১ ক্লিক করেই In Stock / Stock Out করতে পারবেন, এবং বাম পাশে টিক দিয়ে বাল্ক ডিলিট করতে পারবেন</p>
+            <p class="text-xs text-slate-400">নির্দিষ্ট প্রোডাক্ট খুঁজতে সার্চ করুন অথবা টিক দিয়ে একসাথে এডিট/ডিলিট করুন</p>
           </div>
-          <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট যোগ করুন</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="admin-product-search" type="text" placeholder="🔍 নাম বা SKU দিয়ে খুঁজুন..." class="px-3 py-2 rounded-xl bg-[#0e1520] border border-emerald-500/25 text-xs text-white outline-none w-52 sm:w-64" />
+            <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট</button>
+          </div>
         </div>
 
         <div id="bulk-actions-bar" class="hidden glass-panel rounded-2xl p-3 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -199,6 +202,14 @@
               <option value="More Products">More Products</option>
             </select>
             <button id="bulk-cat-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">📂 ক্যাটাগরি বদলান</button>
+            
+            <!-- Bulk Profit +/- Adjuster -->
+            <div class="inline-flex items-center gap-1 bg-[#070b10] px-2 py-1 rounded-xl border border-emerald-500/30">
+              <span class="text-slate-400 text-[10px]">প্রফিট পরিবর্তন:</span>
+              <input id="bulk-profit-val" type="number" value="100" placeholder="টাকা" class="w-16 px-2 py-1 rounded bg-black text-emerald-300 font-bold text-xs outline-none" />
+              <button id="bulk-profit-adjust-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">± অ্যাড</button>
+            </div>
+
             <button id="bulk-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold cursor-pointer">🗑️ ডিলিট</button>
           </div>
         </div>
@@ -231,7 +242,6 @@
         </div>
 
         <div class="glass-panel rounded-2xl p-5 space-y-4 text-xs">
-          <!-- Supplier Switcher / Vault -->
           <div class="p-3.5 rounded-xl bg-white/5 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="text-slate-400 text-[11px] block">সাপ্লায়ার সিলেক্ট করুন:</span>

@@ -5,16 +5,6 @@
   let withdrawals = [];
   let resellers = [];
 
-  // Fallback demo products যাতে টেবিল কখনো ফাঁকা না থাকে
-  const FALLBACK_PRODUCTS = [
-    { id: 101, sku: "CM-ELC-101", name: "Wireless Over-Ear Studio Headphone", category: "Electronics & Gadgets", reseller_price: 1150, suggested_price: 1550, stock: 25, is_active: true, image_url: "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/thumbnail.webp" },
-    { id: 102, sku: "CM-ELC-102", name: "Bluetooth Selfie Stick & Tripod Monopod", category: "Electronics & Gadgets", reseller_price: 420, suggested_price: 650, stock: 40, is_active: true, image_url: "https://cdn.dummyjson.com/product-images/mobile-accessories/selfie-stick-monopod/thumbnail.webp" },
-    { id: 103, sku: "CM-FAS-103", name: "Premium Cotton Casual Polo & Hoodie Combo", category: "Fashion (Clothes)", reseller_price: 480, suggested_price: 750, stock: 50, is_active: true, image_url: "https://cdn.dummyjson.com/product-images/mens-shirts/blue-&-black-check-shirt/thumbnail.webp" },
-    { id: 104, sku: "CM-SHO-104", name: "Urban Sporty Comfort Sneakers", category: "Shoes & Footwear", reseller_price: 950, suggested_price: 1350, stock: 18, is_active: true, image_url: "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/thumbnail.webp" },
-    { id: 105, sku: "CM-BAG-105", name: "Classic UV400 Polarized Black Sunglasses", category: "Bags & Accessories", reseller_price: 290, suggested_price: 490, stock: 60, is_active: true, image_url: "https://cdn.dummyjson.com/product-images/sunglasses/black-sun-glasses/thumbnail.webp" }
-  ];
-
-  // Helper: XSS Safe Escape
   function escapeHtml(str) {
     if (!str) return "";
     return String(str)
@@ -25,7 +15,6 @@
       .replace(/'/g, "&#039;");
   }
 
-  // Toast
   window.showToast = function (msg, type = "success") {
     const container = document.getElementById("toast-container");
     if (!container) return;
@@ -37,7 +26,6 @@
     setTimeout(() => toast.remove(), 3200);
   };
 
-  // Tab Switcher
   window.switchTab = function (tabId) {
     document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId);
@@ -47,7 +35,6 @@
     });
   };
 
-  // Status Badge Helper
   function getStatusBadge(status) {
     const s = (status || "pending").toLowerCase();
     switch (s) {
@@ -60,72 +47,74 @@
     }
   }
 
-  // Supabase Client Creator (Safe)
-  function getDirectSupabase() {
-    if (window._supabaseAdminClient) return window._supabaseAdminClient;
+  function getSupabase() {
+    if (window._sbAdminClient) return window._sbAdminClient;
     try {
-      if (typeof window.supabase === "undefined") return null;
-      const c = window.APP_CONFIG || {};
-      if (!c.SUPABASE_URL || !c.SUPABASE_ANON_KEY || c.SUPABASE_ANON_KEY.includes("PASTE_YOUR")) return null;
-      window._supabaseAdminClient = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY);
-      return window._supabaseAdminClient;
+      if (typeof window.supabase !== "undefined" && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+        window._sbAdminClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+        return window._sbAdminClient;
+      }
     } catch (e) {
-      console.warn("Supabase Init Error:", e);
-      return null;
+      console.warn("Admin Supabase Init Error:", e);
     }
+    return null;
   }
 
-  // Master Init Function
+  // Master Init
   async function initAdmin() {
     const statusEl = document.getElementById("admin-db-status");
-    products = FALLBACK_PRODUCTS;
+    products = [];
+    orders = [];
 
-    try {
-      const sb = getDirectSupabase();
-      if (sb) {
-        if (statusEl) {
-          statusEl.textContent = "Supabase Live";
-          statusEl.className = "font-bold text-emerald-400";
-        }
-
-        try {
-          const { data: prodData } = await sb.from("products").select("*").order("created_at", { ascending: false });
-          if (prodData && prodData.length > 0) products = prodData;
-
-          const { data: ordData } = await sb.from("orders").select("*").order("created_at", { ascending: false });
-          orders = ordData || [];
-
-          const { data: wData } = await sb.from("withdrawals").select("*").order("created_at", { ascending: false });
-          withdrawals = wData || [];
-
-          const { data: pData } = await sb.from("profiles").select("*").order("created_at", { ascending: false });
-          resellers = pData || [];
-        } catch (queryErr) {
-          console.warn("DB Query Error:", queryErr);
-        }
-      } else {
-        if (statusEl) {
-          statusEl.textContent = "Supabase Live (Sync Ready)";
-          statusEl.className = "font-bold text-emerald-400";
-        }
-      }
-    } catch (err) {
+    const sb = getSupabase();
+    if (sb) {
       if (statusEl) {
         statusEl.textContent = "Supabase Live";
         statusEl.className = "font-bold text-emerald-400";
       }
+
+      try {
+        const { data: prodData } = await sb
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (prodData) products = prodData;
+
+        const { data: ordData } = await sb
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false });
+        orders = ordData || [];
+
+        const { data: wData } = await sb
+          .from("withdrawals")
+          .select("*")
+          .order("created_at", { ascending: false });
+        withdrawals = wData || [];
+
+        const { data: pData } = await sb
+          .from("profiles")
+          .select("*")
+          .order("created_at", { ascending: false });
+        resellers = pData || [];
+      } catch (err) {
+        console.warn("DB Query Error:", err);
+      }
+    } else {
+      if (statusEl) {
+        statusEl.textContent = "Config Error";
+        statusEl.className = "font-bold text-amber-400";
+      }
     }
 
-    // Force Render Everything Immediately
     renderOverview();
     renderOrders();
     renderProducts();
     renderWithdrawals();
     renderResellers();
-    loadNotice();
   }
 
-  // 1. Overview
+  // Overview Dashboard
   function renderOverview() {
     const totalOrders = orders.length;
     const pendingOrders = orders.filter((o) => (o.status || "").toLowerCase() === "pending").length;
@@ -134,25 +123,16 @@
     const pendingPayout = withdrawals.filter((w) => (w.status || "").toLowerCase() === "pending").reduce((sum, w) => sum + Number(w.amount || 0), 0);
     const lowStock = products.filter((p) => Number(p.stock) <= 5).length;
 
-    const elTotalOrd = document.getElementById("stat-total-orders");
-    if (elTotalOrd) elTotalOrd.textContent = totalOrders;
-    const elPendingSub = document.getElementById("stat-pending-orders-sub");
-    if (elPendingSub) elPendingSub.textContent = `${pendingOrders} টি অর্ডার পেন্ডিং`;
-    const elSales = document.getElementById("stat-total-sales");
-    if (elSales) elSales.textContent = `${cfg.CURRENCY}${totalSales}`;
-    const elProf = document.getElementById("stat-reseller-profit");
-    if (elProf) elProf.textContent = `${cfg.CURRENCY}${resellerProfit}`;
-    const elPayoutSub = document.getElementById("stat-pending-payout-sub");
-    if (elPayoutSub) elPayoutSub.textContent = `${cfg.CURRENCY}${pendingPayout} পে-আউট পেন্ডিং`;
-    const elTotalProd = document.getElementById("stat-total-products");
-    if (elTotalProd) elTotalProd.textContent = products.length;
-    const elLowStockSub = document.getElementById("stat-low-stock-sub");
-    if (elLowStockSub) elLowStockSub.textContent = `${lowStock} টি লো স্টক অ্যালার্ট`;
+    document.getElementById("stat-total-orders").textContent = totalOrders;
+    document.getElementById("stat-pending-orders-sub").textContent = `${pendingOrders} টি অর্ডার পেন্ডিং`;
+    document.getElementById("stat-total-sales").textContent = `${cfg.CURRENCY}${totalSales}`;
+    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${resellerProfit}`;
+    document.getElementById("stat-pending-payout-sub").textContent = `${cfg.CURRENCY}${pendingPayout} পে-আউট পেন্ডিং`;
+    document.getElementById("stat-total-products").textContent = products.length;
+    document.getElementById("stat-low-stock-sub").textContent = `${lowStock} টি লো স্টক অ্যালার্ট`;
 
-    const badgeOrd = document.getElementById("badge-pending-orders");
-    if (badgeOrd) badgeOrd.textContent = pendingOrders;
-    const badgePay = document.getElementById("badge-pending-payouts");
-    if (badgePay) badgePay.textContent = withdrawals.filter((w) => (w.status || "").toLowerCase() === "pending").length;
+    document.getElementById("badge-pending-orders").textContent = pendingOrders;
+    document.getElementById("badge-pending-payouts").textContent = withdrawals.filter((w) => (w.status || "").toLowerCase() === "pending").length;
 
     const recentEl = document.getElementById("overview-recent-orders");
     if (recentEl) {
@@ -178,7 +158,7 @@
     }
   }
 
-  // 2. Orders List
+  // Manage Orders
   function renderOrders() {
     const listEl = document.getElementById("admin-orders-list");
     if (!listEl) return;
@@ -196,36 +176,82 @@
             <span class="font-mono font-bold text-sm text-purple-300 bg-purple-950/60 px-2 py-0.5 rounded border border-purple-500/30">
               ${escapeHtml(o.order_code || "CM-ORDER")}
             </span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadge(o.status)}">
-              ${(o.status || "pending").toUpperCase()}
-            </span>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadge(o.status)}">
+                ${(o.status || "pending").toUpperCase()}
+              </span>
+              <button onclick="window.openParcelSlip(${o.id})" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-purple-200 border border-purple-500/30 cursor-pointer">
+                🖨️ স্লিপ
+              </button>
+            </div>
           </div>
           <div class="grid sm:grid-cols-3 gap-3 text-xs">
             <div>
-              <span class="text-[10px] font-bold text-slate-400 block">কাস্টমার</span>
+              <span class="text-[10px] font-bold text-slate-400 block">কাস্টমার তথ্য</span>
               <p class="font-bold text-white">${escapeHtml(o.customer_name || "N/A")}</p>
               <p class="text-purple-300">${escapeHtml(o.customer_phone || "")}</p>
               <p class="text-slate-400 text-[11px]">${escapeHtml(o.customer_address || "")}</p>
             </div>
             <div>
               <span class="text-[10px] font-bold text-slate-400 block">প্রোডাক্ট ও হিসাব</span>
-              <p class="font-bold text-white">${escapeHtml(o.product_name || "Product")}</p>
-              <p class="text-emerald-400 font-bold">ক্যাশ কালেকশন: ${cfg.CURRENCY}${codTotal}</p>
+              <p class="font-bold text-white">${escapeHtml(o.product_name || "Product")} (x${o.quantity || 1})</p>
+              <p class="text-slate-300">হোলসেল: ${cfg.CURRENCY}${o.reseller_price || 0}</p>
+              <p class="text-emerald-400 font-bold">ক্যাশ কালেকশন (COD): ${cfg.CURRENCY}${codTotal}</p>
             </div>
             <div>
               <span class="text-[10px] font-bold text-slate-400 block">রিসেলার লাভ</span>
-              <p class="text-emerald-400 font-bold">+${cfg.CURRENCY}${o.profit || 0}</p>
+              <p class="text-purple-200 font-bold">${escapeHtml(o.reseller_name || "Direct Reseller")}</p>
+              <p class="text-emerald-400 font-bold mt-1">+${cfg.CURRENCY}${o.profit || 0}</p>
             </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-purple-500/15">
+            <button onclick="window.updateOrderStatus(${o.id}, 'confirmed')" class="px-2.5 py-1 rounded-lg bg-blue-600/30 text-blue-200 text-xs font-semibold cursor-pointer">Confirm</button>
+            <button onclick="window.updateOrderStatus(${o.id}, 'shipped')" class="px-2.5 py-1 rounded-lg bg-purple-600/30 text-purple-200 text-xs font-semibold cursor-pointer">Ship</button>
+            <button onclick="window.updateOrderStatus(${o.id}, 'delivered')" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 text-emerald-200 text-xs font-semibold cursor-pointer">Delivered</button>
+            <button onclick="window.updateOrderStatus(${o.id}, 'cancelled')" class="px-2.5 py-1 rounded-lg bg-red-600/30 text-red-200 text-xs font-semibold cursor-pointer">Cancel</button>
           </div>
         </div>
       `;
     }).join("");
   }
 
-  // 3. Products Table
+  window.updateOrderStatus = async function (orderId, newStatus) {
+    const sb = getSupabase();
+    if (sb) {
+      await sb.from("orders").update({ status: newStatus }).eq("id", orderId);
+    }
+    const order = orders.find((o) => o.id === orderId);
+    if (order) order.status = newStatus;
+    window.showToast(`অর্ডারটি '${newStatus}' করা হয়েছে!`);
+    renderOverview();
+    renderOrders();
+  };
+
+  window.openParcelSlip = function (orderId) {
+    const o = orders.find((ord) => ord.id === orderId);
+    if (!o) return;
+    document.getElementById("slip-order-code").textContent = o.order_code || "CM-ORDER";
+    document.getElementById("slip-customer-name").textContent = o.customer_name || "";
+    document.getElementById("slip-customer-phone").textContent = o.customer_phone || "";
+    document.getElementById("slip-customer-address").textContent = o.customer_address || "";
+    document.getElementById("slip-product-name").textContent = o.product_name || "";
+    document.getElementById("slip-qty").textContent = o.quantity || 1;
+    document.getElementById("slip-area").textContent = o.delivery_area || "Standard";
+    document.getElementById("slip-cod-amount").textContent = `${cfg.CURRENCY}${Number(o.selling_price || 0) + Number(o.delivery_charge || 120)}`;
+    document.getElementById("slip-reseller").textContent = o.reseller_name || "Chitro Mart";
+    document.getElementById("slip-date").textContent = new Date().toLocaleDateString();
+    document.getElementById("slip-modal").classList.remove("hidden");
+  };
+
+  // Products Table
   function renderProducts() {
     const table = document.getElementById("admin-products-table");
     if (!table) return;
+
+    if (products.length === 0) {
+      table.innerHTML = `<tr><td colspan="8" class="text-center py-10 text-slate-400">ডাটাবেসে এখনো কোনো প্রোডাক্ট নেই। উপরে "+ নতুন প্রোডাক্ট যোগ করুন" বাটনে ক্লিক করে আসল প্রোডাক্ট যোগ করুন।</td></tr>`;
+      return;
+    }
 
     table.innerHTML = products.map((p) => `
       <tr class="hover:bg-purple-950/20 transition">
@@ -281,7 +307,7 @@
 
   window.deleteProduct = async function (prodId) {
     if (!confirm("আপনি কি নিশ্চিতভাবে এই প্রোডাক্টটি মুছে ফেলতে চান?")) return;
-    const sb = getDirectSupabase();
+    const sb = getSupabase();
     if (sb) await sb.from("products").delete().eq("id", prodId);
     products = products.filter((p) => p.id !== prodId);
     window.showToast("প্রোডাক্ট মুছে ফেলা হয়েছে!");
@@ -289,6 +315,7 @@
     renderOverview();
   };
 
+  // Add/Edit Product Directly into Supabase
   document.getElementById("product-form")?.addEventListener("submit", async function (e) {
     e.preventDefault();
     const idVal = document.getElementById("prod-id").value;
@@ -304,12 +331,21 @@
       is_active: document.getElementById("prod-is-active").checked
     };
 
-    const sb = getDirectSupabase();
+    const sb = getSupabase();
     if (sb) {
       if (idVal) {
-        await sb.from("products").update(payload).eq("id", idVal);
+        const { error } = await sb.from("products").update(payload).eq("id", idVal);
+        if (error) {
+          window.showToast("আপডেট সমস্যা: " + error.message, "error");
+          return;
+        }
       } else {
-        await sb.from("products").insert([payload]);
+        const { data, error } = await sb.from("products").insert([payload]).select();
+        if (error) {
+          window.showToast("ডাটাবেস সেভ সমস্যা: " + error.message, "error");
+          return;
+        }
+        if (data && data[0]) payload.id = data[0].id;
       }
     }
 
@@ -317,51 +353,33 @@
       const idx = products.findIndex((p) => p.id == idVal);
       if (idx !== -1) products[idx] = { ...products[idx], ...payload };
     } else {
-      payload.id = Date.now();
       products.unshift(payload);
     }
 
     window.closeProductModal();
-    window.showToast("প্রোডাক্ট সফলভাবে সেভ হয়েছে!");
+    window.showToast("প্রোডাক্ট সফলভাবে ডাটাবেসে সেভ হয়েছে!");
     renderProducts();
     renderOverview();
   });
 
-  // 4. Withdrawals
   function renderWithdrawals() {
     const listEl = document.getElementById("admin-withdrawals-list");
     if (!listEl) return;
     listEl.innerHTML = `<div class="p-8 text-center glass-panel rounded-2xl text-slate-400">কোনো পে-আউট রিকোয়েস্ট নেই।</div>`;
   }
 
-  // 5. Resellers
   function renderResellers() {
     const table = document.getElementById("admin-resellers-table");
     if (!table) return;
     table.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">কোনো রেজিস্টার্ড রিসেলার নেই।</td></tr>`;
   }
 
-  // 6. Notice
-  function loadNotice() {
-    const saved = localStorage.getItem("cm_broadcast_notice") || "";
-    const input = document.getElementById("notice-text-input");
-    if (input) input.value = saved;
-  }
-
-  document.getElementById("save-notice-btn")?.addEventListener("click", () => {
-    const text = document.getElementById("notice-text-input").value.trim();
-    localStorage.setItem("cm_broadcast_notice", text);
-    window.showToast("নোটিশ পাবলিশ হয়েছে!");
-  });
-
-  // Safe Run: Runs immediately without hanging on DOMContentLoaded
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initAdmin);
   } else {
     initAdmin();
   }
 
-  // Sidebar Tab Listeners
   document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       window.switchTab(btn.getAttribute("data-tab"));

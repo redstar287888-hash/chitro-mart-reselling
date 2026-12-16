@@ -43,10 +43,9 @@
     </div>
   </div>
 
-  <!-- MAIN ADMIN APP (Unlocked Only with Password) -->
+  <!-- MAIN ADMIN APP -->
   <div id="admin-app-wrapper" class="hidden min-h-screen flex flex-col md:flex-row">
 
-    <!-- Mobile Top Bar -->
     <header class="md:hidden bg-[#0a1018] border-b border-emerald-500/20 px-4 py-3 flex items-center justify-between z-30">
       <div class="flex items-center gap-2">
         <img src="/favicon.png" alt="CMR" class="w-8 h-8 object-contain" />
@@ -55,7 +54,6 @@
       <button id="mobile-admin-toggle" class="p-2 rounded-lg bg-white/5 text-emerald-300">☰</button>
     </header>
 
-    <!-- Left Sidebar -->
     <aside id="admin-sidebar" class="hidden md:flex flex-col w-64 bg-[#0a1018] border-r border-emerald-500/20 p-4 shrink-0 min-h-screen z-40 fixed md:static inset-y-0 left-0">
       <div class="flex items-center gap-3 pb-5 border-b border-emerald-500/15">
         <img src="/favicon.png" alt="CMR" class="w-10 h-10 object-contain" />
@@ -104,7 +102,6 @@
       </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto max-h-screen">
 
       <!-- TAB 1: OVERVIEW -->
@@ -176,20 +173,48 @@
         <div id="admin-orders-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 3: PRODUCTS -->
+      <!-- TAB 3: PRODUCTS (With Multi-Select Bulk Delete & Bulk Category Change!) -->
       <section id="tab-products" class="admin-tab-content hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold text-white">Master Catalog & Stock Control</h2>
-            <p class="text-xs text-slate-400">নতুন প্রোডাক্ট আপলোড, দাম ও স্টক নিয়ন্ত্রণ</p>
+            <p class="text-xs text-slate-400">বাম পাশের বক্সে টিক দিয়ে একসাথে একাধিক প্রোডাক্ট ডিলিট বা ক্যাটাগরি বদলাতে পারবেন</p>
           </div>
           <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট যোগ করুন</button>
+        </div>
+
+        <!-- Bulk Action Bar (Appears when 1+ products checked) -->
+        <div id="bulk-actions-bar" class="hidden glass-panel rounded-2xl p-3 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="font-bold text-emerald-300">
+            ✅ <span id="bulk-selected-count">0</span> টি প্রোডাক্ট সিলেক্ট করা হয়েছে
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bulk-cat-select" class="px-2.5 py-1.5 rounded-xl bg-[#070b10] border border-emerald-500/30 text-white outline-none">
+              <option value="Fashion (Clothes)">Fashion (Clothes)</option>
+              <option value="Shoes & Footwear">Shoes & Footwear</option>
+              <option value="Bags & Accessories">Bags & Accessories</option>
+              <option value="Electronics & Gadgets">Electronics & Gadgets</option>
+              <option value="Home & Kitchen">Home & Kitchen</option>
+              <option value="Beauty & Personal Care">Beauty & Personal Care</option>
+              <option value="Sports & Fitness">Sports & Fitness</option>
+              <option value="More Products">More Products</option>
+            </select>
+            <button id="bulk-cat-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer">
+              📂 ক্যাটাগরি বদলান
+            </button>
+            <button id="bulk-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold cursor-pointer">
+              🗑️ সিলেক্ট করা ডিলিট করুন
+            </button>
+          </div>
         </div>
 
         <div class="glass-panel rounded-2xl overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="bg-emerald-950/50 text-emerald-200 border-b border-emerald-500/20">
               <tr>
+                <th class="p-3 w-10">
+                  <input id="prod-select-all" type="checkbox" title="সব সিলেক্ট করুন" class="w-4 h-4 accent-emerald-500 cursor-pointer" />
+                </th>
                 <th class="p-3">প্রোডাক্ট</th>
                 <th class="p-3">SKU</th>
                 <th class="p-3">ক্যাটাগরি</th>
@@ -209,7 +234,7 @@
       <section id="tab-sync" class="admin-tab-content hidden space-y-5">
         <div>
           <h2 class="text-xl font-extrabold text-white">⚡ 1-Click API Product Auto Sync</h2>
-          <p class="text-xs text-slate-400">যেকোনো রিসেলিং সাইটের (Mohasagor, WooCommerce বা কাস্টম API) Key দিয়ে এক ক্লিকে সব প্রোডাক্ট আপনার সাইটে আনুন</p>
+          <p class="text-xs text-slate-400">যেকোনো রিসেলিং সাইটের (Mohasagor, WooCommerce বা কাস্টম API) API Key ও Secret Key দিয়ে সব প্রোডাক্ট আনুন</p>
         </div>
 
         <div class="glass-panel rounded-2xl p-5 space-y-4 text-xs">
@@ -224,28 +249,27 @@
             </div>
             <div>
               <label class="block text-slate-300 mb-1 font-semibold">API Endpoint URL *</label>
-              <input id="sync-url" type="url" value="https://mohasagor.com/api/reseller/product" placeholder="https://example.com/api/products" class="w-full px-3 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/30 text-white outline-none" />
+              <input id="sync-url" type="url" value="https://mohasagor.com/api/reseller/product" class="w-full px-3 py-2.5 rounded-xl bg-[#070b10] border border-emerald-500/30 text-white outline-none" />
             </div>
           </div>
 
           <div class="grid sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-slate-300 mb-1">API Key / Consumer Key</label>
-              <input id="sync-key-1" type="password" placeholder="আপনার api-key বা Bearer Token" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+              <label class="block text-slate-300 mb-1">API Key / Consumer Key *</label>
+              <input id="sync-key-1" type="text" autocomplete="off" placeholder="আপনার api-key বসান" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white font-mono outline-none" />
             </div>
             <div>
-              <label class="block text-slate-300 mb-1">Secret Key (যদি লাগে)</label>
-              <input id="sync-key-2" type="password" placeholder="আপনার secret-key" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+              <label class="block text-slate-300 mb-1">Secret Key *</label>
+              <input id="sync-key-2" type="text" autocomplete="off" placeholder="আপনার secret-key বসান" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white font-mono outline-none" />
             </div>
             <div>
-              <label class="block text-slate-300 mb-1">CORS Proxy URL (ঐচ্ছিক)</label>
-              <input id="sync-proxy-url" type="url" placeholder="https://corsproxy.io/?" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
+              <label class="block text-slate-300 mb-1">CORS Proxy URL (খালি রাখুন)</label>
+              <input id="sync-proxy-url" type="url" placeholder="দরকার নেই (নিজস্ব সার্ভার চালু)" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
             </div>
           </div>
 
-          <!-- Smart Profit Markup Engine -->
           <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/25 space-y-3">
-            <h4 class="font-bold text-emerald-300">💰 অটো প্রফিট সেটিংস (ইমপোর্ট করার সময় অটোমেটিক দাম বাড়বে)</h4>
+            <h4 class="font-bold text-emerald-300">💰 অটো প্রফিট সেটিংস</h4>
             <div class="grid sm:grid-cols-4 gap-3">
               <div>
                 <label class="block text-slate-300 mb-1">আপনার লাভের ধরন</label>
@@ -283,23 +307,20 @@
               🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)
             </button>
             <button id="sync-json-toggle-btn" type="button" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-emerald-500/30 text-emerald-200 font-semibold cursor-pointer">
-              📋 সরাসরি JSON পেস্ট করুন (CORS ব্যাকআপ)
+              📋 সরাসরি JSON পেস্ট করুন
             </button>
           </div>
 
-          <!-- JSON Paste Fallback -->
           <div id="sync-json-box" class="hidden space-y-2 pt-2 border-t border-emerald-500/15">
-            <p class="text-[11px] text-amber-300">যদি কোনো সাইটের ব্রাউজার CORS ব্লক থাকে, তবে API-এর JSON রেসপন্স কপি করে এখানে পেস্ট করুন:</p>
             <textarea id="sync-raw-json" rows="4" placeholder='[{"name":"Smart Watch","price":650,"sku":"SW-01","image":"https://..."}]' class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white font-mono text-[11px] outline-none"></textarea>
             <button id="sync-parse-json-btn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">✅ JSON থেকে প্রিভিউ দেখুন</button>
           </div>
         </div>
 
-        <!-- Fetched Preview & 1-Click Import -->
         <div id="sync-preview-area" class="hidden glass-panel rounded-2xl p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-white">প্রিভিউ তালিকা (<span id="sync-preview-count">0</span> টি প্রোডাক্ট পাওয়া গেছে)</h3>
+              <h3 class="text-sm font-bold text-white">প্রিভিউ তালিকা (<span id="sync-preview-count">0</span> টি প্রোডাক্ট)</h3>
               <label class="inline-flex items-center gap-2 text-xs text-slate-300 mt-1 cursor-pointer">
                 <input id="sync-select-all" type="checkbox" checked class="accent-emerald-500" />
                 <span>সবগুলো সিলেক্ট করুন</span>
@@ -313,7 +334,7 @@
         </div>
       </section>
 
-      <!-- TAB 5: RESELLERS & VERIFICATION APPROVAL -->
+      <!-- TAB 5: RESELLERS -->
       <section id="tab-resellers" class="admin-tab-content hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -390,7 +411,7 @@
           </div>
         </div>
         <div>
-          <label class="block text-slate-300 mb-1">ছবির লিংক *</label>
+          <label class="block text-slate-300 mb-1">মূল ছবির লিংক *</label>
           <input id="prod-image-url" type="url" required class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white outline-none" />
         </div>
         <div>

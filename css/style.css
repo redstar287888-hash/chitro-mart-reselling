@@ -1,9 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg-dark: #070312;
-  --bg-card: #110924;
-  --border-glow: rgba(168, 85, 247, 0.28);
+  --bg-dark: #070b10;
+  --bg-card: #0e1520;
+  --border-soft: rgba(52, 211, 153, 0.2);
 }
 
 * {
@@ -16,82 +16,70 @@ body {
   margin: 0;
   font-family: 'Inter', 'Hind Siliguri', sans-serif;
   background-color: var(--bg-dark);
-  color: #f8fafc;
+  color: #f1f5f9;
   overflow-x: hidden;
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.16), transparent 36%),
-    radial-gradient(circle at 88% 22%, rgba(34, 197, 94, 0.08), transparent 34%);
+    radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.1), transparent 38%),
+    radial-gradient(circle at 88% 22%, rgba(52, 211, 153, 0.07), transparent 36%);
 }
 
-/* Hide horizontal scrollbar on mobile swipe rows */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-::-webkit-scrollbar {
-  width: 7px;
-}
-::-webkit-scrollbar-track {
-  background: #0a0518;
-}
-::-webkit-scrollbar-thumb {
-  background: #4c1d95;
-  border-radius: 999px;
-}
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-track { background: #070b10; }
+::-webkit-scrollbar-thumb { background: #065f46; border-radius: 999px; }
 
-.purple-gradient-btn {
-  background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
-  box-shadow: 0 4px 18px rgba(147, 51, 234, 0.38);
+/* Soft Emerald Green Primary Button */
+.brand-btn, .purple-gradient-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.28);
   transition: all 0.22s ease;
 }
-.purple-gradient-btn:hover {
-  background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
-  box-shadow: 0 6px 24px rgba(168, 85, 247, 0.58);
+.brand-btn:hover, .purple-gradient-btn:hover {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  box-shadow: 0 6px 22px rgba(52, 211, 153, 0.42);
   transform: translateY(-1px);
 }
 
 .hero-card {
-  background: linear-gradient(135deg, rgba(24, 12, 52, 0.96) 0%, rgba(10, 5, 24, 0.98) 58%, rgba(88, 28, 135, 0.45) 100%);
-  border: 1px solid rgba(168, 85, 247, 0.35);
-  box-shadow: 0 0 45px rgba(139, 92, 246, 0.16);
+  background: linear-gradient(135deg, rgba(14, 25, 36, 0.96) 0%, rgba(8, 13, 20, 0.98) 60%, rgba(6, 78, 59, 0.35) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  box-shadow: 0 0 40px rgba(16, 185, 129, 0.1);
 }
 
 .glass-panel {
-  background: rgba(18, 9, 38, 0.88);
+  background: rgba(14, 21, 32, 0.9);
   backdrop-filter: blur(12px);
-  border: 1px solid var(--border-glow);
+  border: 1px solid var(--border-soft);
 }
 
 .category-card {
-  background: linear-gradient(180deg, rgba(28, 15, 58, 0.92) 0%, rgba(14, 8, 30, 0.96) 100%);
-  border: 1px solid rgba(168, 85, 247, 0.22);
+  background: linear-gradient(180deg, rgba(17, 27, 40, 0.95) 0%, rgba(11, 17, 26, 0.98) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.16);
   transition: all 0.22s ease;
 }
 .category-card:hover,
 .category-card.active {
-  border-color: #a855f7;
-  box-shadow: 0 0 20px rgba(168, 85, 247, 0.35);
+  border-color: #34d399;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
   transform: translateY(-2px);
 }
 
 .product-card {
-  background: linear-gradient(180deg, #140b2b 0%, #0d071d 100%);
-  border: 1px solid rgba(168, 85, 247, 0.22);
+  background: linear-gradient(180deg, #101926 0%, #0b111b 100%);
+  border: 1px solid rgba(52, 211, 153, 0.16);
   transition: all 0.22s ease;
 }
 .product-card:hover {
-  border-color: rgba(168, 85, 247, 0.62);
-  box-shadow: 0 10px 28px rgba(124, 58, 237, 0.22);
+  border-color: rgba(52, 211, 153, 0.48);
+  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.14);
   transform: translateY(-3px);
 }
 
-.cta-purple-banner {
-  background: linear-gradient(90deg, #4c1d95 0%, #7e22ce 50%, #581c87 100%);
-  border: 1px solid rgba(192, 132, 252, 0.4);
+.cta-green-banner {
+  background: linear-gradient(90deg, #064e3b 0%, #047857 50%, #065f46 100%);
+  border: 1px solid rgba(110, 231, 183, 0.3);
 }
 
 @keyframes slideInUp {

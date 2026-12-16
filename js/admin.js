@@ -1,11 +1,11 @@
 (function () {
-  const cfg = window.APP_CONFIG;
+  const cfg = window.APP_CONFIG || { CURRENCY: "৳" };
   let orders = [];
   let products = [];
   let withdrawals = [];
   let resellers = [];
 
-  // Helper: Escape HTML for security
+  // Helper: XSS Safe Escape
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
     return String(str)
@@ -41,163 +41,10 @@
     });
   };
 
-  // Initialize Admin Data
-  async function initAdmin() {
-    const sb = window.getSupabaseClient();
-    const statusEl = document.getElementById("admin-db-status");
-
-    if (sb) {
-      if (statusEl) statusEl.textContent = "Supabase Live";
-      await fetchAllDataFromSupabase(sb);
-    } else {
-      if (statusEl) {
-        statusEl.textContent = "Mock Data Mode";
-        statusEl.className = "font-bold text-amber-400";
-      }
-      loadMockData();
-    }
-
-    renderOverview();
-    renderOrders();
-    renderProducts();
-    renderWithdrawals();
-    renderResellers();
-    loadNotice();
-  }
-
-  // Fetch Live from Supabase
-  async function fetchAllDataFromSupabase(sb) {
-    try {
-      // 1. Fetch Orders
-      const { data: ordData } = await sb
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false });
-      orders = ordData || [];
-
-      // 2. Fetch Products
-      const { data: prodData } = await sb
-        .from("products")
-        .select("*")
-        .order("created_at", { ascending: false });
-      products = prodData && prodData.length > 0 ? prodData : window.DEMO_PRODUCTS || [];
-
-      // 3. Fetch Withdrawals
-      const { data: wData } = await sb
-        .from("withdrawals")
-        .select("*")
-        .order("created_at", { ascending: false });
-      withdrawals = wData || [];
-
-      // 4. Fetch Reseller Profiles
-      const { data: pData } = await sb
-        .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
-      resellers = pData || [];
-    } catch (err) {
-      console.warn("Supabase load error, using fallbacks:", err.message);
-      loadMockData();
-    }
-  }
-
-  // Fallback Mock Data for Instant Preview
-  function loadMockData() {
-    products = window.DEMO_PRODUCTS || [];
-    orders = JSON.parse(localStorage.getItem("cm_admin_orders") || "[]");
-    if (orders.length === 0) {
-      orders = [
-        {
-          id: 1,
-          order_code: "CM-928371",
-          reseller_name: "Rafiq Hasan",
-          reseller_phone: "01812345678",
-          product_name: "Wireless Over-Ear Studio Headphone",
-          product_sku: "CM-ELC-101",
-          quantity: 1,
-          reseller_price: 1150,
-          selling_price: 1550,
-          delivery_charge: 120,
-          profit: 400,
-          customer_name: "Tanvir Ahmed",
-          customer_phone: "01799887766",
-          customer_address: "House 12, Road 4, Sector 7, Uttara, Dhaka",
-          delivery_area: "Inside Dhaka",
-          status: "pending",
-          courier_code: "",
-          created_at: new Date().toISOString()
-        }
-      ];
-    }
-    withdrawals = JSON.parse(localStorage.getItem("cm_admin_withdrawals") || "[]");
-    resellers = [
-      {
-        id: "usr-1",
-        full_name: "Rafiq Hasan",
-        phone: "01812345678",
-        payment_method: "bKash",
-        role: "reseller",
-        created_at: new Date().toISOString()
-      }
-    ];
-  }
-
-  // 1. RENDER OVERVIEW
-  function renderOverview() {
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter((o) => o.status === "pending").length;
-    const totalSales = orders.reduce((sum, o) => sum + Number(o.selling_price || 0), 0);
-    const resellerProfit = orders.reduce((sum, o) => sum + Number(o.profit || 0), 0);
-    const pendingPayout = withdrawals
-      .filter((w) => w.status === "pending")
-      .reduce((sum, w) => sum + Number(w.amount || 0), 0);
-    const lowStock = products.filter((p) => Number(p.stock) <= 5).length;
-
-    document.getElementById("stat-total-orders").textContent = totalOrders;
-    document.getElementById("stat-pending-orders-sub").textContent = `${pendingOrders} টি অর্ডার পেন্ডিং`;
-    document.getElementById("stat-total-sales").textContent = `${cfg.CURRENCY}${totalSales}`;
-    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${resellerProfit}`;
-    document.getElementById("stat-pending-payout-sub").textContent = `${cfg.CURRENCY}${pendingPayout} পে-আউট পেন্ডিং`;
-    document.getElementById("stat-total-products").textContent = products.length;
-    document.getElementById("stat-low-stock-sub").textContent = `${lowStock} টি লো স্টক অ্যালার্ট`;
-
-    document.getElementById("badge-pending-orders").textContent = pendingOrders;
-    document.getElementById("badge-pending-payouts").textContent = withdrawals.filter(
-      (w) => w.status === "pending"
-    ).length;
-
-    // Quick Recent Orders List
-    const recentEl = document.getElementById("overview-recent-orders");
-    if (recentEl) {
-      if (orders.length === 0) {
-        recentEl.innerHTML = `<p class="text-slate-400 py-3 text-center">এখনো কোনো অর্ডার আসেনি।</p>`;
-      } else {
-        recentEl.innerHTML = orders
-          .slice(0, 5)
-          .map(
-            (o) => `
-            <div class="p-3 rounded-xl bg-purple-950/25 border border-purple-500/20 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="font-mono font-bold text-purple-300">${escapeHtml(o.order_code)}</span>
-                <span class="text-slate-400 mx-2">•</span>
-                <span class="text-white font-medium">${escapeHtml(o.product_name)}</span>
-              </div>
-              <div class="flex items-center gap-3">
-                <span class="text-emerald-400 font-bold">${cfg.CURRENCY}${o.selling_price}</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(o.status)}">
-                  ${o.status.toUpperCase()}
-                </span>
-              </div>
-            </div>
-          `
-          )
-          .join("");
-      }
-    }
-  }
-
+  // Status Badge Helper (Safe)
   function getStatusBadge(status) {
-    switch (status) {
+    const s = (status || "pending").toLowerCase();
+    switch (s) {
       case "pending":
         return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
       case "confirmed":
@@ -213,16 +60,117 @@
     }
   }
 
-  // 2. RENDER ORDERS ENGINE
+  // Initialize Admin Data
+  async function initAdmin() {
+    // Clear any old fake demo orders from browser memory
+    localStorage.removeItem("cm_admin_orders");
+    localStorage.removeItem("cm_admin_withdrawals");
+
+    const sb = window.getSupabaseClient();
+    const statusEl = document.getElementById("admin-db-status");
+
+    if (sb) {
+      if (statusEl) statusEl.textContent = "Supabase Live";
+      try {
+        const { data: ordData } = await sb.from("orders").select("*").order("created_at", { ascending: false });
+        orders = ordData || [];
+
+        const { data: prodData } = await sb.from("products").select("*").order("created_at", { ascending: false });
+        products = prodData && prodData.length > 0 ? prodData : (window.DEMO_PRODUCTS || []);
+
+        const { data: wData } = await sb.from("withdrawals").select("*").order("created_at", { ascending: false });
+        withdrawals = wData || [];
+
+        const { data: pData } = await sb.from("profiles").select("*").order("created_at", { ascending: false });
+        resellers = pData || [];
+      } catch (err) {
+        console.warn("DB fetch error:", err.message);
+        products = window.DEMO_PRODUCTS || [];
+      }
+    } else {
+      if (statusEl) {
+        statusEl.textContent = "Supabase Not Connected";
+        statusEl.className = "font-bold text-amber-400";
+      }
+      products = window.DEMO_PRODUCTS || [];
+      orders = [];
+      withdrawals = [];
+      resellers = [];
+    }
+
+    renderOverview();
+    renderOrders();
+    renderProducts();
+    renderWithdrawals();
+    renderResellers();
+    loadNotice();
+  }
+
+  // 1. RENDER OVERVIEW
+  function renderOverview() {
+    const totalOrders = orders.length;
+    const pendingOrders = orders.filter((o) => (o.status || "").toLowerCase() === "pending").length;
+    const totalSales = orders.reduce((sum, o) => sum + Number(o.selling_price || 0), 0);
+    const resellerProfit = orders.reduce((sum, o) => sum + Number(o.profit || 0), 0);
+    const pendingPayout = withdrawals
+      .filter((w) => (w.status || "").toLowerCase() === "pending")
+      .reduce((sum, w) => sum + Number(w.amount || 0), 0);
+    const lowStock = products.filter((p) => Number(p.stock) <= 5).length;
+
+    document.getElementById("stat-total-orders").textContent = totalOrders;
+    document.getElementById("stat-pending-orders-sub").textContent = `${pendingOrders} টি অর্ডার পেন্ডিং`;
+    document.getElementById("stat-total-sales").textContent = `${cfg.CURRENCY}${totalSales}`;
+    document.getElementById("stat-reseller-profit").textContent = `${cfg.CURRENCY}${resellerProfit}`;
+    document.getElementById("stat-pending-payout-sub").textContent = `${cfg.CURRENCY}${pendingPayout} পে-আউট পেন্ডিং`;
+    document.getElementById("stat-total-products").textContent = products.length;
+    document.getElementById("stat-low-stock-sub").textContent = `${lowStock} টি লো স্টক অ্যালার্ট`;
+
+    document.getElementById("badge-pending-orders").textContent = pendingOrders;
+    document.getElementById("badge-pending-payouts").textContent = withdrawals.filter(
+      (w) => (w.status || "").toLowerCase() === "pending"
+    ).length;
+
+    const recentEl = document.getElementById("overview-recent-orders");
+    if (recentEl) {
+      if (orders.length === 0) {
+        recentEl.innerHTML = `<div class="p-6 text-center text-slate-400">এখনো কোনো অর্ডার আসেনি। আসল অর্ডার এলে এখানে দেখাবে।</div>`;
+      } else {
+        recentEl.innerHTML = orders
+          .slice(0, 5)
+          .map(
+            (o) => `
+            <div class="p-3 rounded-xl bg-purple-950/25 border border-purple-500/20 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-mono font-bold text-purple-300">${escapeHtml(o.order_code || "CM-ORDER")}</span>
+                <span class="text-slate-400 mx-2">•</span>
+                <span class="text-white font-medium">${escapeHtml(o.product_name || "Product")}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-emerald-400 font-bold">${cfg.CURRENCY}${o.selling_price || 0}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(o.status)}">
+                  ${(o.status || "pending").toUpperCase()}
+                </span>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+  }
+
+  // 2. RENDER ORDERS
   function renderOrders() {
     const listEl = document.getElementById("admin-orders-list");
+    if (!listEl) return;
+
     const searchVal = document.getElementById("orders-search-input")?.value.toLowerCase() || "";
     const statusVal = document.getElementById("orders-status-filter")?.value || "ALL";
 
     let filtered = [...orders];
 
     if (statusVal !== "ALL") {
-      filtered = filtered.filter((o) => o.status === statusVal);
+      filtered = filtered.filter((o) => (o.status || "").toLowerCase() === statusVal.toLowerCase());
     }
     if (searchVal.trim() !== "") {
       filtered = filtered.filter(
@@ -241,19 +189,19 @@
 
     listEl.innerHTML = filtered
       .map((o) => {
-        const codTotal = Number(o.selling_price) + Number(o.delivery_charge || 120);
+        const codTotal = Number(o.selling_price || 0) + Number(o.delivery_charge || 120);
         return `
         <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-purple-500/25 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-500/15 pb-2.5">
             <div class="flex items-center gap-2">
               <span class="font-mono font-bold text-sm text-purple-300 bg-purple-950/60 px-2 py-0.5 rounded border border-purple-500/30">
-                ${escapeHtml(o.order_code)}
+                ${escapeHtml(o.order_code || "CM-ORDER")}
               </span>
-              <span class="text-xs text-slate-400">• ${new Date(o.created_at).toLocaleDateString()}</span>
+              <span class="text-xs text-slate-400">• ${o.created_at ? new Date(o.created_at).toLocaleDateString() : ""}</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadge(o.status)}">
-                ${o.status.toUpperCase()}
+                ${(o.status || "pending").toUpperCase()}
               </span>
               <button onclick="window.openParcelSlip(${o.id})" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-purple-200 border border-purple-500/30 cursor-pointer">
                 🖨️ স্লিপ প্রিন্ট
@@ -264,16 +212,16 @@
           <div class="grid sm:grid-cols-3 gap-3 text-xs">
             <div class="space-y-1">
               <span class="text-[10px] uppercase font-bold text-slate-400 block">কাস্টমার তথ্য</span>
-              <p class="font-bold text-white">${escapeHtml(o.customer_name)}</p>
-              <p class="text-purple-300">${escapeHtml(o.customer_phone)}</p>
-              <p class="text-slate-400 text-[11px] leading-relaxed">${escapeHtml(o.customer_address)}</p>
+              <p class="font-bold text-white">${escapeHtml(o.customer_name || "N/A")}</p>
+              <p class="text-purple-300">${escapeHtml(o.customer_phone || "")}</p>
+              <p class="text-slate-400 text-[11px] leading-relaxed">${escapeHtml(o.customer_address || "")}</p>
             </div>
 
             <div class="space-y-1">
               <span class="text-[10px] uppercase font-bold text-slate-400 block">প্রোডাক্ট ও হিসাব</span>
-              <p class="font-bold text-white">${escapeHtml(o.product_name)} (x${o.quantity})</p>
-              <p class="text-slate-300">হোলসেল রেট: ${cfg.CURRENCY}${o.reseller_price}</p>
-              <p class="text-slate-300">কাস্টমার ডেলিভারি চার্জ: ${cfg.CURRENCY}${o.delivery_charge}</p>
+              <p class="font-bold text-white">${escapeHtml(o.product_name || "Product")} (x${o.quantity || 1})</p>
+              <p class="text-slate-300">হোলসেল রেট: ${cfg.CURRENCY}${o.reseller_price || 0}</p>
+              <p class="text-slate-300">ডেলিভারি চার্জ: ${cfg.CURRENCY}${o.delivery_charge || 120}</p>
               <p class="text-emerald-400 font-extrabold text-sm mt-1">ক্যাশ কালেকশন (COD): ${cfg.CURRENCY}${codTotal}</p>
             </div>
 
@@ -281,11 +229,10 @@
               <span class="text-[10px] uppercase font-bold text-slate-400 block">রিসেলার ও লাভ</span>
               <p class="font-bold text-purple-200">${escapeHtml(o.reseller_name || "Direct Reseller")}</p>
               <p class="text-slate-400">${escapeHtml(o.reseller_phone || "N/A")}</p>
-              <p class="text-emerald-400 font-bold mt-1">রিসেলারের প্রফিট: +${cfg.CURRENCY}${o.profit}</p>
+              <p class="text-emerald-400 font-bold mt-1">রিসেলারের প্রফিট: +${cfg.CURRENCY}${o.profit || 0}</p>
             </div>
           </div>
 
-          <!-- Status & Tracking Controls -->
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-purple-500/15">
             <div class="flex items-center gap-2">
               <span class="text-xs text-slate-400">কুরিয়ার ট্র্যাকিং:</span>
@@ -322,25 +269,24 @@
       .join("");
   }
 
-  // Update Status in Supabase / LocalStorage
+  // Update Status
   window.updateOrderStatus = async function (orderId, newStatus) {
     const sb = window.getSupabaseClient();
     if (sb) {
       const { error } = await sb.from("orders").update({ status: newStatus }).eq("id", orderId);
       if (error) {
-        window.showToast("স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে: " + error.message, "error");
+        window.showToast("স্ট্যাটাস আপডেট করতে সমস্যা: " + error.message, "error");
         return;
       }
     }
     const order = orders.find((o) => o.id === orderId);
     if (order) order.status = newStatus;
-    localStorage.setItem("cm_admin_orders", JSON.stringify(orders));
     window.showToast(`অর্ডারটি '${newStatus}' করা হয়েছে!`);
     renderOverview();
     renderOrders();
   };
 
-  // Save Tracking Code
+  // Save Tracking
   window.saveTrackingCode = async function (orderId) {
     const code = document.getElementById(`tracking-${orderId}`)?.value.trim() || "";
     const sb = window.getSupabaseClient();
@@ -349,7 +295,6 @@
     }
     const order = orders.find((o) => o.id === orderId);
     if (order) order.courier_code = code;
-    localStorage.setItem("cm_admin_orders", JSON.stringify(orders));
     window.showToast("কুরিয়ার কোড সংরক্ষিত হয়েছে!");
   };
 
@@ -358,14 +303,14 @@
     const o = orders.find((ord) => ord.id === orderId);
     if (!o) return;
 
-    document.getElementById("slip-order-code").textContent = o.order_code;
-    document.getElementById("slip-customer-name").textContent = o.customer_name;
-    document.getElementById("slip-customer-phone").textContent = o.customer_phone;
-    document.getElementById("slip-customer-address").textContent = o.customer_address;
-    document.getElementById("slip-product-name").textContent = o.product_name;
+    document.getElementById("slip-order-code").textContent = o.order_code || "CM-ORDER";
+    document.getElementById("slip-customer-name").textContent = o.customer_name || "";
+    document.getElementById("slip-customer-phone").textContent = o.customer_phone || "";
+    document.getElementById("slip-customer-address").textContent = o.customer_address || "";
+    document.getElementById("slip-product-name").textContent = o.product_name || "";
     document.getElementById("slip-qty").textContent = o.quantity || 1;
     document.getElementById("slip-area").textContent = o.delivery_area || "Standard";
-    document.getElementById("slip-cod-amount").textContent = `${cfg.CURRENCY}${Number(o.selling_price) + Number(o.delivery_charge || 120)}`;
+    document.getElementById("slip-cod-amount").textContent = `${cfg.CURRENCY}${Number(o.selling_price || 0) + Number(o.delivery_charge || 120)}`;
     document.getElementById("slip-reseller").textContent = o.reseller_name || "Chitro Mart";
     document.getElementById("slip-date").textContent = new Date().toLocaleDateString();
 
@@ -391,10 +336,10 @@
             <span class="font-bold text-white">${escapeHtml(p.name)}</span>
           </td>
           <td class="p-3 font-mono text-purple-300">${escapeHtml(p.sku || "N/A")}</td>
-          <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
-          <td class="p-3 font-bold text-white">${cfg.CURRENCY}${p.reseller_price}</td>
-          <td class="p-3 font-bold text-emerald-400">${cfg.CURRENCY}${p.suggested_price || Math.round(p.reseller_price * 1.35)}</td>
-          <td class="p-3 font-semibold ${Number(p.stock) <= 5 ? "text-red-400" : "text-slate-200"}">${p.stock}</td>
+          <td class="p-3 text-slate-400">${escapeHtml(p.category || "General")}</td>
+          <td class="p-3 font-bold text-white">${cfg.CURRENCY}${p.reseller_price || 0}</td>
+          <td class="p-3 font-bold text-emerald-400">${cfg.CURRENCY}${p.suggested_price || Math.round(Number(p.reseller_price || 0) * 1.35)}</td>
+          <td class="p-3 font-semibold ${Number(p.stock) <= 5 ? "text-red-400" : "text-slate-200"}">${p.stock || 0}</td>
           <td class="p-3">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
               p.is_active !== false ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"
@@ -457,7 +402,6 @@
     renderOverview();
   };
 
-  // Product Form Submit Handler
   document.getElementById("product-form")?.addEventListener("submit", async function (e) {
     e.preventDefault();
     const idVal = document.getElementById("prod-id").value;
@@ -491,7 +435,7 @@
     }
 
     window.closeProductModal();
-    window.showToast("প্রোডাক্ট সফলভাবে সেভ করা হয়েছে!");
+    window.showToast("প্রোডাক্ট সফলভাবে সেভ হয়েছে!");
     renderProducts();
     renderOverview();
   });
@@ -514,27 +458,19 @@
             <div class="flex items-center gap-2">
               <span class="font-bold text-white text-sm">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                w.status === "paid"
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : w.status === "rejected"
-                  ? "bg-red-500/20 text-red-300"
-                  : "bg-amber-500/20 text-amber-300"
+                w.status === "paid" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
               }">
-                ${w.status.toUpperCase()}
+                ${(w.status || "pending").toUpperCase()}
               </span>
             </div>
-            <p class="text-slate-400 mt-1">তারিখ: ${new Date(w.created_at).toLocaleDateString()} • Reseller ID: ${escapeHtml(w.reseller_id)}</p>
+            <p class="text-slate-400 mt-1">তারিখ: ${w.created_at ? new Date(w.created_at).toLocaleDateString() : ""}</p>
           </div>
 
           <div class="flex items-center gap-4">
             <span class="text-xl font-extrabold text-emerald-400">${cfg.CURRENCY}${w.amount}</span>
             ${
               w.status === "pending"
-                ? `
-              <button onclick="window.payWithdrawal(${w.id})" class="px-3 py-1.5 rounded-xl purple-gradient-btn text-white font-bold cursor-pointer">
-                Approve & Pay
-              </button>
-            `
+                ? `<button onclick="window.payWithdrawal(${w.id})" class="px-3 py-1.5 rounded-xl purple-gradient-btn text-white font-bold cursor-pointer">Approve & Pay</button>`
                 : ""
             }
           </div>
@@ -544,46 +480,29 @@
       .join("");
   }
 
-  window.payWithdrawal = async function (wid) {
-    const trx = prompt("বিকাশ/নগদের TrxID দিন:");
-    if (!trx) return;
-
-    const sb = window.getSupabaseClient();
-    if (sb) {
-      await sb.from("withdrawals").update({ status: "paid", admin_note: "TrxID: " + trx }).eq("id", wid);
-    }
-    const w = withdrawals.find((x) => x.id === wid);
-    if (w) w.status = "paid";
-    localStorage.setItem("cm_admin_withdrawals", JSON.stringify(withdrawals));
-    window.showToast("পে-আউট সফলভাবে সম্পন্ন হয়েছে!");
-    renderWithdrawals();
-    renderOverview();
-  };
-
-  // 5. RENDER RESELLERS CRM
+  // 5. RENDER RESELLERS
   function renderResellers() {
     const table = document.getElementById("admin-resellers-table");
     if (!table) return;
 
     if (resellers.length === 0) {
-      table.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">কোনো রিসেলার নেই।</td></tr>`;
+      table.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">কোনো রেজিস্টার্ড রিসেলার নেই।</td></tr>`;
       return;
     }
 
     table.innerHTML = resellers
-      .map((r) => {
-        const orderCount = orders.filter((o) => o.reseller_name === r.full_name).length;
-        return `
+      .map(
+        (r) => `
         <tr class="hover:bg-purple-950/20 transition">
-          <td class="p-3 font-bold text-white">${escapeHtml(r.full_name || "Unnamed")}</td>
+          <td class="p-3 font-bold text-white">${escapeHtml(r.full_name || "User")}</td>
           <td class="p-3 text-purple-300 font-mono">${escapeHtml(r.phone || "N/A")}</td>
           <td class="p-3 text-slate-400">${escapeHtml(r.payment_method || "bKash")}</td>
-          <td class="p-3 font-bold text-emerald-400">${orderCount} টি</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-purple-600/30 text-purple-200">${escapeHtml(r.role || "reseller")}</span></td>
-          <td class="p-3 text-right text-slate-400">${new Date(r.created_at).toLocaleDateString()}</td>
+          <td class="p-3 font-bold text-emerald-400">০ টি</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-purple-600/30 text-purple-200">reseller</span></td>
+          <td class="p-3 text-right text-slate-400">${r.created_at ? new Date(r.created_at).toLocaleDateString() : ""}</td>
         </tr>
-      `;
-      })
+      `
+      )
       .join("");
   }
 
@@ -600,23 +519,19 @@
     window.showToast("নোটিশ সফলভাবে পাবলিশ হয়েছে!");
   });
 
-  // Navigation Setup
+  // Setup Listeners
   document.addEventListener("DOMContentLoaded", () => {
     initAdmin();
 
-    // Tab buttons
     document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const tab = btn.getAttribute("data-tab");
-        window.switchTab(tab);
+        window.switchTab(btn.getAttribute("data-tab"));
       });
     });
 
-    // Orders Filter / Search
     document.getElementById("orders-search-input")?.addEventListener("input", renderOrders);
     document.getElementById("orders-status-filter")?.addEventListener("change", renderOrders);
 
-    // Mobile Sidebar
     document.getElementById("mobile-admin-toggle")?.addEventListener("click", () => {
       document.getElementById("admin-sidebar").classList.toggle("hidden");
     });

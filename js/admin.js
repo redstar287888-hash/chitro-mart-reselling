@@ -14,18 +14,26 @@
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
-    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   }
 
   window.showToast = function (msg, type = "success") {
     const container = document.getElementById("toast-container");
     if (!container) return;
     const toast = document.createElement("div");
-    const color = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-emerald-950/95 border-emerald-400/60 text-emerald-50";
+    const color =
+      type === "error"
+        ? "bg-red-950/95 border-red-500/60 text-red-100"
+        : "bg-emerald-950/95 border-emerald-400/60 text-emerald-50";
     toast.className = `toast-item px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 ${color}`;
     toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(msg)}</span>`;
     container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3400);
+    setTimeout(() => toast.remove(), 3600);
   };
 
   window.switchTab = function (tabId) {
@@ -45,7 +53,9 @@
         window._sbAdminClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
         return window._sbAdminClient;
       }
-    } catch (e) { console.warn(e); }
+    } catch (e) {
+      console.warn(e);
+    }
     return null;
   }
 
@@ -54,7 +64,8 @@
     if (s === "pending") return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
     if (s === "confirmed") return "bg-blue-500/20 text-blue-300 border border-blue-500/40";
     if (s === "shipped") return "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
-    if (s === "delivered" || s === "verified" || s === "paid") return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    if (s === "delivered" || s === "verified" || s === "paid")
+      return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
     return "bg-red-500/20 text-red-300 border border-red-500/40";
   }
 
@@ -70,11 +81,17 @@
     const statusEl = document.getElementById("admin-db-status");
     const sb = getSupabase();
     if (!sb) {
-      if (statusEl) { statusEl.textContent = "Config Error"; statusEl.className = "font-bold text-amber-400"; }
+      if (statusEl) {
+        statusEl.textContent = "Config Error";
+        statusEl.className = "font-bold text-amber-400";
+      }
       return;
     }
 
-    if (statusEl) { statusEl.textContent = "Supabase Live"; statusEl.className = "font-bold text-emerald-400"; }
+    if (statusEl) {
+      statusEl.textContent = "Supabase Live";
+      statusEl.className = "font-bold text-emerald-400";
+    }
 
     try {
       const [prodRes, ordRes, wdRes, profRes] = await Promise.all([
@@ -132,9 +149,13 @@
 
     const recentEl = document.getElementById("overview-recent-orders");
     if (recentEl) {
-      recentEl.innerHTML = orders.length === 0
-        ? `<div class="p-6 text-center text-slate-400">এখনো কোনো অর্ডার আসেনি।</div>`
-        : orders.slice(0, 5).map((o) => `
+      recentEl.innerHTML =
+        orders.length === 0
+          ? `<div class="p-6 text-center text-slate-400">এখনো কোনো অর্ডার আসেনি।</div>`
+          : orders
+              .slice(0, 5)
+              .map(
+                (o) => `
           <div class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex flex-wrap items-center justify-between gap-2">
             <div><span class="font-mono font-bold text-emerald-300">${escapeHtml(o.order_code)}</span> • <span class="text-white">${escapeHtml(o.product_name)}</span></div>
             <div class="flex items-center gap-3">
@@ -142,7 +163,9 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(o.status)}">${(o.status || "pending").toUpperCase()}</span>
             </div>
           </div>
-        `).join("");
+        `
+              )
+              .join("");
     }
   }
 
@@ -155,7 +178,11 @@
 
     let filtered = orders.filter((o) => {
       const matchStatus = st === "ALL" || o.status === st;
-      const matchSearch = !q || (o.order_code || "").toLowerCase().includes(q) || (o.customer_phone || "").includes(q) || (o.customer_name || "").toLowerCase().includes(q);
+      const matchSearch =
+        !q ||
+        (o.order_code || "").toLowerCase().includes(q) ||
+        (o.customer_phone || "").includes(q) ||
+        (o.customer_name || "").toLowerCase().includes(q);
       return matchStatus && matchSearch;
     });
 
@@ -164,9 +191,10 @@
       return;
     }
 
-    listEl.innerHTML = filtered.map((o) => {
-      const cod = Number(o.selling_price || 0) + Number(o.delivery_charge || 120);
-      return `
+    listEl.innerHTML = filtered
+      .map((o) => {
+        const cod = Number(o.selling_price || 0) + Number(o.delivery_charge || 120);
+        return `
         <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 pb-2.5">
             <span class="font-mono font-bold text-emerald-300">${escapeHtml(o.order_code)}</span>
@@ -188,19 +216,24 @@
           </div>
         </div>
       `;
-    }).join("");
+      })
+      .join("");
   }
 
   window.updateOrderStatus = async function (orderId, newStatus) {
     const sb = getSupabase();
     if (sb) {
       const { error } = await sb.from("orders").update({ status: newStatus }).eq("id", orderId);
-      if (error) { window.showToast(error.message, "error"); return; }
+      if (error) {
+        window.showToast(error.message, "error");
+        return;
+      }
     }
     const ord = orders.find((o) => o.id === orderId);
     if (ord) ord.status = newStatus;
     window.showToast(`অর্ডার '${newStatus}' হয়েছে!`);
-    renderOverview(); renderOrders();
+    renderOverview();
+    renderOrders();
   };
 
   window.openParcelSlip = function (orderId) {
@@ -227,7 +260,9 @@
       table.innerHTML = `<tr><td colspan="8" class="text-center py-10 text-slate-400">কোনো প্রোডাক্ট নেই। "+ নতুন প্রোডাক্ট" বা "⚡ API Auto Sync" ব্যবহার করুন।</td></tr>`;
       return;
     }
-    table.innerHTML = products.map((p) => `
+    table.innerHTML = products
+      .map(
+        (p) => `
       <tr class="hover:bg-white/5">
         <td class="p-3 flex items-center gap-2"><img src="${escapeHtml(p.image_url)}" class="w-9 h-9 rounded-lg object-contain bg-[#0a121c] p-1" /><span class="font-bold text-white">${escapeHtml(p.name)}</span></td>
         <td class="p-3 font-mono text-emerald-300">${escapeHtml(p.sku || "N/A")}</td>
@@ -241,7 +276,9 @@
           <button onclick="window.deleteProduct(${p.id})" class="px-2 py-1 rounded bg-red-950/40 text-red-300 cursor-pointer">🗑️</button>
         </td>
       </tr>
-    `).join("");
+    `
+      )
+      .join("");
   }
 
   window.openAddProductModal = function () {
@@ -275,10 +312,11 @@
     if (sb) await sb.from("products").delete().eq("id", id);
     products = products.filter((p) => p.id !== id);
     window.showToast("ডিলিট হয়েছে!");
-    renderProducts(); renderOverview();
+    renderProducts();
+    renderOverview();
   };
 
-  // 4. 1-CLICK API AUTO SYNC ENGINE
+  // 4. 1-CLICK API AUTO SYNC ENGINE (Server-Side /api/sync Powered)
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -288,36 +326,58 @@
     return [];
   }
 
-  function mapAndPriceProducts(rawArr) {
+  function mapAndPriceProducts(rawArr, sourceUrl = "") {
     const mType = document.getElementById("sync-markup-type").value;
     const mVal = Number(document.getElementById("sync-markup-val").value || 0);
     const rProfit = Number(document.getElementById("sync-retail-profit").value || 0);
     const defCat = document.getElementById("sync-default-cat").value;
 
-    return rawArr.map((item, idx) => {
-      const basePrice = Number(item.reseller_price || item.wholesale_price || item.sale_price || item.price || item.regular_price || 0);
-      const wholesale = mType === "percent" ? Math.round(basePrice + (basePrice * mVal) / 100) : Math.round(basePrice + mVal);
-      const suggested = wholesale + rProfit;
+    let origin = "";
+    try {
+      if (sourceUrl) origin = new URL(sourceUrl).origin;
+    } catch {}
 
-      let img = item.image_url || item.thumbnail_img || item.thumbnail || item.image || item.photo || "";
-      if (!img && Array.isArray(item.images) && item.images.length > 0) {
-        img = typeof item.images[0] === "string" ? item.images[0] : (item.images[0]?.src || "");
-      }
+    return rawArr
+      .map((item, idx) => {
+        const basePrice = Number(
+          item.reseller_price || item.wholesale_price || item.sale_price || item.price || item.regular_price || 0
+        );
+        const wholesale =
+          mType === "percent" ? Math.round(basePrice + (basePrice * mVal) / 100) : Math.round(basePrice + mVal);
+        const suggested = wholesale + rProfit;
 
-      return {
-        selected: true,
-        sku: String(item.sku || item.product_code || item.code || ("API-" + (item.id || idx + 1))),
-        name: String(item.name || item.title || item.product_name || "Imported Product"),
-        category: defCat,
-        base_price: basePrice,
-        reseller_price: wholesale,
-        suggested_price: suggested,
-        stock: Number(item.stock ?? item.quantity ?? item.stock_quantity ?? 20),
-        image_url: img,
-        description: String(item.description || item.short_description || item.details || "").replace(/<[^>]*>?/gm, "").slice(0, 400),
-        is_active: true
-      };
-    }).filter((p) => p.name && p.reseller_price > 0);
+        let img =
+          item.image_url ||
+          item.thumbnail_img ||
+          item.thumbnail ||
+          item.product_image ||
+          item.image ||
+          item.photo ||
+          "";
+        if (!img && Array.isArray(item.images) && item.images.length > 0) {
+          img = typeof item.images[0] === "string" ? item.images[0] : item.images[0]?.src || item.images[0]?.product_image || "";
+        }
+        if (img && !img.startsWith("http") && origin) {
+          img = `${origin}/${img.replace(/^\/+/, "")}`;
+        }
+
+        return {
+          selected: true,
+          sku: String(item.sku || item.product_code || item.code || "API-" + (item.id || idx + 1)),
+          name: String(item.name || item.title || item.product_name || "Imported Product"),
+          category: defCat,
+          base_price: basePrice,
+          reseller_price: wholesale,
+          suggested_price: suggested,
+          stock: Number(item.stock ?? item.quantity ?? item.stock_quantity ?? 20),
+          image_url: img,
+          description: String(item.description || item.short_description || item.details || "")
+            .replace(/<[^>]*>?/gm, "")
+            .slice(0, 400),
+          is_active: true
+        };
+      })
+      .filter((p) => p.name && p.reseller_price > 0);
   }
 
   function renderSyncPreview() {
@@ -332,7 +392,9 @@
     }
 
     area.classList.remove("hidden");
-    list.innerHTML = fetchedSyncProducts.map((p, i) => `
+    list.innerHTML = fetchedSyncProducts
+      .map(
+        (p, i) => `
       <label class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex items-center gap-3 cursor-pointer">
         <input type="checkbox" data-sync-idx="${i}" ${p.selected ? "checked" : ""} class="sync-item-cb accent-emerald-500" />
         <img src="${escapeHtml(p.image_url)}" class="w-10 h-10 rounded-lg object-contain bg-[#070b10] p-0.5" />
@@ -341,7 +403,9 @@
           <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • Supplier: ৳${p.base_price} ➔ আপনার রেট: <strong class="text-emerald-400">৳${p.reseller_price}</strong> (Sell: ৳${p.suggested_price})</p>
         </div>
       </label>
-    `).join("");
+    `
+      )
+      .join("");
 
     list.querySelectorAll(".sync-item-cb").forEach((cb) => {
       cb.addEventListener("change", () => {
@@ -352,42 +416,55 @@
 
   async function fetchFromSupplierAPI() {
     const preset = document.getElementById("sync-preset").value;
-    let url = document.getElementById("sync-url").value.trim();
+    const url = document.getElementById("sync-url").value.trim();
     const k1 = document.getElementById("sync-key-1").value.trim();
     const k2 = document.getElementById("sync-key-2").value.trim();
     const proxy = document.getElementById("sync-proxy-url").value.trim();
 
-    if (!url) { window.showToast("API URL দিন!", "error"); return; }
-
-    const headers = { "Accept": "application/json" };
-    if (preset === "mohasagor") {
-      if (k1) headers["api-key"] = k1;
-      if (k2) headers["secret-key"] = k2;
-    } else if (preset === "woocommerce") {
-      const sep = url.includes("?") ? "&" : "?";
-      url = `${url}${sep}consumer_key=${encodeURIComponent(k1)}&consumer_secret=${encodeURIComponent(k2)}&per_page=50`;
-    } else if (k1) {
-      headers["Authorization"] = k1.startsWith("Bearer ") ? k1 : `Bearer ${k1}`;
-      headers["api-key"] = k1;
+    if (!url) {
+      window.showToast("API URL দিন!", "error");
+      return;
     }
 
-    const finalUrl = proxy ? `${proxy}${encodeURIComponent(url)}` : url;
     const btn = document.getElementById("sync-fetch-btn");
-    btn.textContent = "⏳ ফেচ হচ্ছে..."; btn.disabled = true;
+    btn.textContent = "⏳ ফেচ হচ্ছে...";
+    btn.disabled = true;
 
     try {
-      const res = await fetch(finalUrl, { headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
+      let json;
+      if (proxy) {
+        const res = await fetch(`${proxy}${encodeURIComponent(url)}`, {
+          headers: preset === "mohasagor" ? { "api-key": k1, "secret-key": k2 } : {}
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        json = await res.json();
+      } else {
+        // Calls our own Cloudflare Pages Function (/api/sync) — Zero CORS block!
+        const res = await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, preset, key1: k1, key2: k2 })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+        }
+        json = await res.json();
+      }
+
       const arr = extractProductArray(json);
-      fetchedSyncProducts = mapAndPriceProducts(arr);
+      fetchedSyncProducts = mapAndPriceProducts(arr, url);
       renderSyncPreview();
-      window.showToast(`${fetchedSyncProducts.length}টি প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
+      if (fetchedSyncProducts.length > 0) {
+        document.getElementById("sync-json-box").classList.add("hidden");
+        window.showToast(`${fetchedSyncProducts.length}টি প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
+      }
     } catch (err) {
-      window.showToast("সরাসরি ব্রাউজার ব্লক করেছে (CORS) বা Key ভুল! নিচের 'JSON পেস্ট' অথবা Proxy URL ব্যবহার করুন।", "error");
+      window.showToast("সমস্যা: " + err.message, "error");
       document.getElementById("sync-json-box").classList.remove("hidden");
     } finally {
-      btn.textContent = "🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)"; btn.disabled = false;
+      btn.textContent = "🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)";
+      btn.disabled = false;
     }
   }
 
@@ -403,9 +480,10 @@
       return;
     }
 
-    listEl.innerHTML = filtered.map((r) => {
-      const st = r.verification_status || "unverified";
-      return `
+    listEl.innerHTML = filtered
+      .map((r) => {
+        const st = r.verification_status || "unverified";
+        return `
         <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 pb-2.5">
             <div>
@@ -434,19 +512,24 @@
           </div>
         </div>
       `;
-    }).join("");
+      })
+      .join("");
   }
 
   window.setResellerStatus = async function (resellerId, status) {
     const sb = getSupabase();
     if (sb) {
       const { error } = await sb.from("profiles").update({ verification_status: status }).eq("id", resellerId);
-      if (error) { window.showToast(error.message, "error"); return; }
+      if (error) {
+        window.showToast(error.message, "error");
+        return;
+      }
     }
     const r = resellers.find((x) => x.id === resellerId);
     if (r) r.verification_status = status;
     window.showToast(`রিসেলার স্ট্যাটাস '${status}' করা হয়েছে!`);
-    renderOverview(); renderResellers();
+    renderOverview();
+    renderResellers();
   };
 
   // 6. WITHDRAWALS
@@ -457,7 +540,9 @@
       listEl.innerHTML = `<div class="p-8 text-center glass-panel rounded-2xl text-slate-400 text-xs">কোনো পে-আউট রিকোয়েস্ট নেই।</div>`;
       return;
     }
-    listEl.innerHTML = withdrawals.map((w) => `
+    listEl.innerHTML = withdrawals
+      .map(
+        (w) => `
       <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
           <strong class="text-white text-sm">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</strong>
@@ -466,13 +551,19 @@
         </div>
         <div class="flex items-center gap-3">
           <strong class="text-xl text-emerald-400">${cfg.CURRENCY}${w.amount}</strong>
-          ${w.status === "pending" ? `
+          ${
+            w.status === "pending"
+              ? `
             <button onclick="window.processWithdrawal(${w.id}, 'paid')" class="px-3 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">✅ Pay</button>
             <button onclick="window.processWithdrawal(${w.id}, 'rejected')" class="px-3 py-1.5 rounded-xl bg-red-600/30 text-red-200 font-bold cursor-pointer">Reject</button>
-          ` : ""}
+          `
+              : ""
+          }
         </div>
       </div>
-    `).join("");
+    `
+      )
+      .join("");
   }
 
   window.processWithdrawal = async function (wid, status) {
@@ -481,12 +572,19 @@
     const sb = getSupabase();
     if (sb) {
       const { error } = await sb.from("withdrawals").update({ status, admin_note: note }).eq("id", wid);
-      if (error) { window.showToast(error.message, "error"); return; }
+      if (error) {
+        window.showToast(error.message, "error");
+        return;
+      }
     }
     const w = withdrawals.find((x) => x.id === wid);
-    if (w) { w.status = status; w.admin_note = note; }
+    if (w) {
+      w.status = status;
+      w.admin_note = note;
+    }
     window.showToast(`উইথড্র '${status}' করা হয়েছে!`);
-    renderOverview(); renderWithdrawals();
+    renderOverview();
+    renderWithdrawals();
   };
 
   // DOM Listeners
@@ -538,10 +636,16 @@
       if (sb) {
         if (idVal) {
           const { error } = await sb.from("products").update(payload).eq("id", idVal);
-          if (error) { window.showToast(error.message, "error"); return; }
+          if (error) {
+            window.showToast(error.message, "error");
+            return;
+          }
         } else {
           const { data, error } = await sb.from("products").insert([payload]).select();
-          if (error) { window.showToast(error.message, "error"); return; }
+          if (error) {
+            window.showToast(error.message, "error");
+            return;
+          }
           if (data?.[0]) payload.id = data[0].id;
         }
       }
@@ -555,10 +659,10 @@
 
       window.closeProductModal();
       window.showToast("প্রোডাক্ট ডাটাবেসে সেভ হয়েছে!");
-      renderProducts(); renderOverview();
+      renderProducts();
+      renderOverview();
     });
 
-    // API Sync Listeners
     document.getElementById("sync-preset")?.addEventListener("change", (e) => {
       const urlInput = document.getElementById("sync-url");
       if (e.target.value === "mohasagor") urlInput.value = "https://mohasagor.com/api/reseller/product";
@@ -574,7 +678,8 @@
     document.getElementById("sync-parse-json-btn")?.addEventListener("click", () => {
       try {
         const raw = JSON.parse(document.getElementById("sync-raw-json").value);
-        fetchedSyncProducts = mapAndPriceProducts(extractProductArray(raw));
+        const url = document.getElementById("sync-url").value.trim();
+        fetchedSyncProducts = mapAndPriceProducts(extractProductArray(raw), url);
         renderSyncPreview();
         window.showToast(`${fetchedSyncProducts.length}টি প্রোডাক্ট প্রিভিউ তৈরি হয়েছে!`);
       } catch {
@@ -592,22 +697,34 @@
         .filter((p) => p.selected)
         .map(({ selected, base_price, ...dbFields }) => dbFields);
 
-      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
+      if (toImport.length === 0) {
+        window.showToast("কমপক্ষে ১টি প্রোডাক্ট সিলেক্ট করুন!", "error");
+        return;
+      }
       const sb = getSupabase();
-      if (!sb) { window.showToast("Supabase কানেক্ট নেই!", "error"); return; }
+      if (!sb) {
+        window.showToast("Supabase কানেক্ট নেই!", "error");
+        return;
+      }
 
       const btn = document.getElementById("sync-import-btn");
-      btn.textContent = "⏳ ইমপোর্ট হচ্ছে..."; btn.disabled = true;
+      btn.textContent = "⏳ ইমপোর্ট হচ্ছে...";
+      btn.disabled = true;
 
       const { data, error } = await sb.from("products").insert(toImport).select();
-      btn.textContent = "⚡ সব প্রোডাক্ট ১-ক্লিকে লাইভ করুন"; btn.disabled = false;
+      btn.textContent = "⚡ সব প্রোডাক্ট ১-ক্লিকে লাইভ করুন";
+      btn.disabled = false;
 
-      if (error) { window.showToast("ইমপোর্ট সমস্যা: " + error.message, "error"); return; }
+      if (error) {
+        window.showToast("ইমপোর্ট সমস্যা: " + error.message, "error");
+        return;
+      }
 
       products = [...(data || toImport), ...products];
       window.showToast(`অভিনন্দন! ${toImport.length}টি প্রোডাক্ট আপনার সাইটে লাইভ হয়ে গেছে!`);
       document.getElementById("sync-preview-area").classList.add("hidden");
-      renderProducts(); renderOverview();
+      renderProducts();
+      renderOverview();
       window.switchTab("products");
     });
 

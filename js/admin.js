@@ -85,10 +85,12 @@
     } catch (err) { console.warn(err); }
 
     renderOverview(); renderOrders(); renderProducts(); renderResellers(); renderWithdrawals();
-    loadSavedSyncInputs();
+    loadSupplierVault();
   }
 
-  function saveSyncInputs() {
+  // MULTI-SUPPLIER VAULT & AUTO-SAVE MEMORY
+  function saveSupplierVault() {
+    const sId = document.getElementById("supplier-vault-select")?.value || "mohasagor";
     const data = {
       preset: document.getElementById("sync-preset")?.value,
       url: document.getElementById("sync-url")?.value,
@@ -100,12 +102,14 @@
       defaultCat: document.getElementById("sync-default-cat")?.value,
       pageRange: document.getElementById("sync-page-range")?.value
     };
-    localStorage.setItem("cmr_sync_settings", JSON.stringify(data));
+    localStorage.setItem(`cmr_supplier_${sId}`, JSON.stringify(data));
+    window.showToast("সাপ্লায়ারের তথ্য সফলভাবে সেভ হয়েছে!");
   }
 
-  function loadSavedSyncInputs() {
+  function loadSupplierVault() {
+    const sId = document.getElementById("supplier-vault-select")?.value || "mohasagor";
     try {
-      const saved = JSON.parse(localStorage.getItem("cmr_sync_settings") || "{}");
+      const saved = JSON.parse(localStorage.getItem(`cmr_supplier_${sId}`) || "{}");
       if (saved.preset) document.getElementById("sync-preset").value = saved.preset;
       if (saved.url) document.getElementById("sync-url").value = saved.url;
       if (saved.key1) document.getElementById("sync-key-1").value = saved.key1;
@@ -332,7 +336,7 @@
     renderProducts(); renderOverview();
   };
 
-  // SMART AUTO-CATEGORY & STRICT FILTERING ENGINE
+  // SMART AUTO-CATEGORY & NO-IMAGE FILTERING ENGINE
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -416,11 +420,11 @@
       };
     }).filter((p) => {
       if (!p.name || p.reseller_price <= 0) return false;
-
-      // STRICT CATEGORY FILTERING: Only keep if chosenCat is ALL, or matches exact assigned category
+      // NO-IMAGE AUTO-FILTER: Skip if no valid image found!
+      if (!p.image_url) return false;
+      // Category filter
       if (chosenCat !== "ALL" && p.category !== chosenCat) return false;
-
-      // 100% Anti-Duplicate Check
+      // Duplicate check
       if (existingSkus.has(p.sku.toLowerCase()) || existingNames.has(p.name.toLowerCase())) return false;
       return true;
     });
@@ -434,14 +438,16 @@
     const summary = document.getElementById("sync-filter-summary");
     const chosenCat = document.getElementById("sync-default-cat").value;
 
+    const noImgCount = fetchedSyncProducts.filter(p => !p.image_url).length;
+
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি (Auto-Detected)" : chosenCat} (অন্যান্য ক্যাটাগরি এবং ডুপ্লিকেট পণ্য স্বয়ংক্রিয়ভাবে বাদ দেওয়া হয়েছে)`;
+      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : chosenCat} (${noImgCount > 0 ? "⚠️ ছবিবিহীন কিছু পণ্য স্বয়ংক্রিয়ভাবে বাদ দেওয়া হয়েছে" : "✅ সব পণ্যের ছবি ঠিক আছে"})`;
     }
 
     if (fetchedSyncProducts.length === 0) {
       area.classList.add("hidden");
-      window.showToast("এই ক্যাটাগরিতে নতুন কোনো প্রোডাক্ট পাওয়া যায়নি (সবগুলো ইতিমধ্যে আপনার সাইটে আছে অথবা ফিল্টারের সাথে মিলেনি)!", "error");
+      window.showToast("এই ফিল্টারে নতুন কোনো প্রোডাক্ট পাওয়া যায়নি!", "error");
       return;
     }
 
@@ -452,7 +458,7 @@
         <img src="${escapeHtml(p.image_url)}" class="w-10 h-10 rounded-lg object-contain bg-[#070b10] p-0.5" />
         <div class="flex-1 min-w-0">
           <p class="font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-emerald-400 text-[10px] ml-1">[${escapeHtml(p.category)}]</span></p>
-          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • রেট: <strong class="text-emerald-400">৳${p.reseller_price}</strong> (Sell: ৳${p.suggested_price})</p>
+          <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • রেট: <strong class="text-emerald-400">৳${p.reseller_price}</strong></p>
         </div>
       </label>
     `).join("");
@@ -468,10 +474,9 @@
     const pageRange = document.getElementById("sync-page-range").value;
     const k1 = document.getElementById("sync-key-1").value.trim();
     const k2 = document.getElementById("sync-key-2").value.trim();
-    const proxy = document.getElementById("sync-proxy-url").value.trim();
 
     if (!url) { window.showToast("API URL দিন!", "error"); return; }
-    saveSyncInputs();
+    saveSupplierVault();
 
     const btn = document.getElementById("sync-fetch-btn");
     btn.textContent = "⏳ ফেচ হচ্ছে..."; btn.disabled = true;
@@ -488,20 +493,13 @@
         if (preset === "mohasagor") pageUrl = `${url}${sep}page=${pg}`;
         else if (preset === "woocommerce") pageUrl = `${url}${sep}page=${pg}&per_page=50`;
 
-        let json;
-        if (proxy) {
-          const res = await fetch(`${proxy}${encodeURIComponent(pageUrl)}`, { headers: preset === "mohasagor" ? { "api-key": k1, "secret-key": k2 } : {} });
-          if (!res.ok) continue;
-          json = await res.json();
-        } else {
-          const res = await fetch("/api/sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: pageUrl, preset, key1: k1, key2: k2 })
-          });
-          if (!res.ok) continue;
-          json = await res.json();
-        }
+        const res = await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: pageUrl, preset, key1: k1, key2: k2 })
+        });
+        if (!res.ok) continue;
+        const json = await res.json();
         const arr = extractProductArray(json);
         if (arr.length > 0) allFetchedRaw.push(...arr);
       }
@@ -509,14 +507,12 @@
       fetchedSyncProducts = mapAndPriceProducts(allFetchedRaw, url);
       renderSyncPreview();
       if (fetchedSyncProducts.length > 0) {
-        document.getElementById("sync-json-box").classList.add("hidden");
         window.showToast(`${fetchedSyncProducts.length}টি নতুন ইউনিক প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
       } else {
-        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই (অথবা আপনার সিলেক্ট করা ক্যাটাগরির সাথে মিলেনি)।", "error");
+        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই বা সবগুলোর ছবি অনুপস্থিত!", "error");
       }
     } catch (err) {
       window.showToast("সমস্যা: " + err.message, "error");
-      document.getElementById("sync-json-box").classList.remove("hidden");
     } finally {
       btn.textContent = "🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)"; btn.disabled = false;
     }
@@ -600,6 +596,9 @@
     document.getElementById("orders-status-filter")?.addEventListener("change", renderOrders);
     document.getElementById("resellers-filter")?.addEventListener("change", renderResellers);
 
+    document.getElementById("supplier-vault-select")?.addEventListener("change", loadSupplierVault);
+    document.getElementById("save-supplier-vault-btn")?.addEventListener("click", saveSupplierVault);
+
     document.getElementById("prod-select-all")?.addEventListener("change", (e) => {
       if (e.target.checked) products.forEach((p) => selectedProductIds.add(String(p.id)));
       else selectedProductIds.clear();
@@ -621,80 +620,26 @@
       renderProducts(); renderOverview();
     });
 
-    document.getElementById("product-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const idVal = document.getElementById("prod-id").value;
-      const mainImg = document.getElementById("prod-image-url").value.trim();
-      const extraRaw = document.getElementById("prod-gallery-urls")?.value || "";
-      const extraList = extraRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
-      const images = [...new Set([mainImg, ...extraList].filter(Boolean))];
-
-      const payload = {
-        name: document.getElementById("prod-name").value.trim(),
-        sku: document.getElementById("prod-sku").value.trim(),
-        category: document.getElementById("prod-category").value,
-        reseller_price: Number(document.getElementById("prod-reseller-price").value),
-        suggested_price: Number(document.getElementById("prod-suggested-price").value) || null,
-        stock: Number(document.getElementById("prod-stock").value),
-        image_url: mainImg,
-        images: images,
-        description: document.getElementById("prod-description").value.trim(),
-        is_active: document.getElementById("prod-is-active").checked
-      };
-
-      const sb = getSupabase();
-      if (sb) {
-        if (idVal) {
-          const { error } = await sb.from("products").update(payload).eq("id", idVal);
-          if (error) { window.showToast(error.message, "error"); return; }
-        } else {
-          const { data, error } = await sb.from("products").insert([payload]).select();
-          if (error) { window.showToast(error.message, "error"); return; }
-          if (data?.[0]) payload.id = data[0].id;
-        }
-      }
-
-      if (idVal) {
-        const idx = products.findIndex((p) => p.id == idVal);
-        if (idx !== -1) products[idx] = { ...products[idx], ...payload };
-      } else products.unshift(payload);
-
-      window.closeProductModal();
-      window.showToast("প্রোডাক্ট ডাটাবেসে সেভ হয়েছে!");
-      renderProducts(); renderOverview();
-    });
-
-    document.getElementById("sync-preset")?.addEventListener("change", (e) => {
-      const urlInput = document.getElementById("sync-url");
-      if (e.target.value === "mohasagor") urlInput.value = "https://mohasagor.com/api/reseller/product";
-      else if (e.target.value === "woocommerce") urlInput.value = "https://example.com/wp-json/wc/v3/products";
-      else urlInput.value = "";
-      saveSyncInputs();
-    });
-
-    ["sync-url", "sync-key-1", "sync-key-2", "sync-markup-type", "sync-markup-val", "sync-retail-profit", "sync-default-cat", "sync-page-range"].forEach(id => {
-      document.getElementById(id)?.addEventListener("change", saveSyncInputs);
+    document.getElementById("sync-remove-noimage-btn")?.addEventListener("click", () => {
+      const before = fetchedSyncProducts.length;
+      fetchedSyncProducts = fetchedSyncProducts.filter(p => p.image_url);
+      renderSyncPreview();
+      window.showToast(`${before - fetchedSyncProducts.length}টি ছবিবিহীন পণ্য বাদ দেওয়া হয়েছে!`);
     });
 
     document.getElementById("sync-fetch-btn")?.addEventListener("click", fetchFromSupplierAPI);
-    document.getElementById("sync-json-toggle-btn")?.addEventListener("click", () => document.getElementById("sync-json-box").classList.toggle("hidden"));
-    document.getElementById("sync-parse-json-btn")?.addEventListener("click", () => {
-      try {
-        const raw = JSON.parse(document.getElementById("sync-raw-json").value);
-        fetchedSyncProducts = mapAndPriceProducts(extractProductArray(raw), document.getElementById("sync-url").value.trim());
-        renderSyncPreview();
-        window.showToast(`${fetchedSyncProducts.length}টি প্রোডাক্ট প্রিভিউ তৈরি হয়েছে!`);
-      } catch { window.showToast("সঠিক JSON ফরম্যাট নয়!", "error"); }
-    });
-
     document.getElementById("sync-select-all")?.addEventListener("change", (e) => {
       fetchedSyncProducts.forEach((p) => (p.selected = e.target.checked));
       renderSyncPreview();
     });
 
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
-      const toImport = fetchedSyncProducts.filter((p) => p.selected).map(({ selected, base_price, ...dbFields }) => dbFields);
-      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
+      // Final security check: skip any item without image during database insertion
+      const toImport = fetchedSyncProducts
+        .filter((p) => p.selected && p.image_url)
+        .map(({ selected, base_price, ...dbFields }) => dbFields);
+
+      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি বৈধ প্রোডাক্ট সিলেক্ট করুন (যার ছবি আছে)!", "error"); return; }
       const sb = getSupabase();
       if (!sb) { window.showToast("Supabase কানেক্ট নেই!", "error"); return; }
 

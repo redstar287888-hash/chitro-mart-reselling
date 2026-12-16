@@ -1125,3 +1125,26 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindEvents);
   else bindEvents();
 })();
+
+// রিয়েল-টাইম লাইভ আপডেটের জন্য লিসেনার
+const sb = getSupabase();
+if (sb) {
+  sb.channel('db-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+      console.log('Profiles updated');
+      initAdmin();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      console.log('Orders updated');
+      initAdmin();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+      console.log('Products updated');
+      initAdmin();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, () => {
+      console.log('Withdrawals updated');
+      initAdmin();
+    })
+    .subscribe();
+}

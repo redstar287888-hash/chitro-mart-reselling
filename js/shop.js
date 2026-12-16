@@ -14,6 +14,7 @@
   let offersOnly = false;
   let currentSort = "featured";
   let activeOrderProduct = null;
+  let cart = JSON.parse(localStorage.getItem("cmr_cart") || "[]");
 
   function escapeHtml(str) {
     if (!str) return "";
@@ -25,12 +26,12 @@
       .replace(/'/g, "&#039;");
   }
 
-  function getShopSupabase() {
-    if (window._shopSb) return window._shopSb;
+  function getSupabase() {
+    if (window._sbClient) return window._sbClient;
     try {
       if (typeof window.supabase !== "undefined" && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-        window._shopSb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-        return window._shopSb;
+        window._sbClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+        return window._sbClient;
       }
     } catch (e) {
       console.warn("Supabase Init Error:", e);
@@ -43,20 +44,15 @@
     if (!container) return;
     const toast = document.createElement("div");
     const colorClass = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-purple-950/95 border-purple-400/60 text-purple-50";
-    toast.className = `toast-item px-4 py-3 rounded-xl border shadow-2xl text-sm font-medium flex items-center gap-2 ${colorClass}`;
+    toast.className = `toast-item px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 ${colorClass}`;
     toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3200);
   };
 
-  // Load Real Products from Database
+  // Load Products Directly from Supabase
   async function loadProducts() {
-    const sb = getShopSupabase();
-    const badge = document.getElementById("catalog-source-badge");
-    
-    // টেকনিক্যাল ব্যাজ লুকিয়ে রাখা
-    if (badge) badge.classList.add("hidden");
-
+    const sb = getSupabase();
     if (sb) {
       try {
         const { data, error } = await sb
@@ -71,15 +67,14 @@
           return;
         }
       } catch (err) {
-        console.warn("DB Query Error:", err);
+        console.warn("Products load error:", err);
       }
     }
-
     allProducts = [];
     renderProducts();
   }
 
-  // Render Products (Clean & Customer Facing)
+  // Render Products Grid
   function renderProducts() {
     const grid = document.getElementById("products-grid");
     const countEl = document.getElementById("products-count");
@@ -102,15 +97,25 @@
       );
     }
 
+    if (currentSort === "price-low") {
+      filtered.sort((a, b) => Number(a.reseller_price) - Number(b.reseller_price));
+    } else if (currentSort === "profit-high") {
+      filtered.sort(
+        (a, b) =>
+          Number(b.suggested_price || b.reseller_price * 1.35) - Number(b.reseller_price) -
+          (Number(a.suggested_price || a.reseller_price * 1.35) - Number(a.reseller_price))
+      );
+    }
+
     if (countEl) countEl.textContent = `${filtered.length} টি প্রোডাক্ট`;
 
-    // প্রোডাক্ট না থাকলে সুন্দর সাধারণ কাস্টমার নোটিশ (কোনো অ্যাডমিন লিংক থাকবে না)
+    // Empty state: clean, professional customer notice
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div class="col-span-full text-center py-16 glass-panel rounded-2xl">
           <p class="text-4xl mb-3">🛍️</p>
-          <h3 class="text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
-          <p class="text-xs text-slate-400 mb-5">আমাদের রিসেলিং কালেকশনে সেরা মানের পণ্য যোগ করার কাজ চলছে। নিয়মিত চেক করুন।</p>
+          <h3 class="text-base sm:text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
+          <p class="text-xs text-slate-400 mb-5">আমাদের পাইকারি কালেকশনে আকর্ষণীয় পণ্য যোগ করার কাজ চলছে। নিয়মিত চেক করুন।</p>
           <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-6 py-2.5 rounded-full purple-gradient-btn text-white text-xs font-semibold inline-flex items-center gap-2">
             <span>💬</span><span>WhatsApp সাপোর্টে যোগাযোগ করুন</span>
           </a>
@@ -140,11 +145,12 @@
               </span>
             </div>
             <div class="p-4">
-              <p class="text-[11px] font-medium text-purple-400 mb-1">${escapeHtml(p.category)}</p>
+              <p class="text-[11px] font-medium text-purple-400 mb-1">${escapeHtml(p.category || "General")}</p>
               <h3 class="text-sm sm:text-base font-bold text-white line-clamp-2 min-h-[2.75rem]">${escapeHtml(p.name)}</h3>
+              <p class="text-xs text-slate-400 mt-1 line-clamp-2">${escapeHtml(p.description || "")}</p>
               <div class="mt-3 p-3 rounded-xl bg-purple-950/40 border border-purple-500/25 flex items-center justify-between">
                 <div>
-                  <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Wholesale Price</span>
+                  <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Wholesale</span>
                   <span class="text-lg font-extrabold text-white">${cfg.CURRENCY}${wholesale}</span>
                 </div>
                 <div class="text-right">
@@ -177,6 +183,11 @@
     const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
     const profit = sellingPrice - totalWholesale;
 
+    if (profit <= 0) {
+      window.showToast("বিক্রয়মূল্য অবশ্যই পাইকারি দামের চেয়ে বেশি হতে হবে!", "error");
+      return;
+    }
+
     const payload = {
       order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
       reseller_name: document.getElementById("order-reseller-name").value.trim(),
@@ -195,7 +206,7 @@
       status: "pending"
     };
 
-    const sb = getShopSupabase();
+    const sb = getSupabase();
     if (sb) {
       const { error } = await sb.from("orders").insert([payload]);
       if (!error) {
@@ -206,8 +217,9 @@
       }
     }
 
-    // Fallback WhatsApp
-    window.open(`https://wa.me/${cfg.WHATSAPP_NUMBER}?text=Order%20${payload.order_code}%20Product:%20${encodeURIComponent(payload.product_name)}`, "_blank");
+    // Fallback WhatsApp message
+    const waText = `New Order: ${payload.order_code}\nProduct: ${payload.product_name}\nCustomer: ${payload.customer_name} (${payload.customer_phone})\nAddress: ${payload.customer_address}\nTotal: ${cfg.CURRENCY}${sellingPrice + deliveryCharge}`;
+    window.open(`https://wa.me/${cfg.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`, "_blank");
     window.showToast("অর্ডার WhatsApp-এ পাঠানো হয়েছে!");
     document.getElementById("order-modal").classList.add("hidden");
   }
@@ -226,7 +238,7 @@
     document.getElementById("calc-wholesale").textContent = `${cfg.CURRENCY}${totalWholesale}`;
     document.getElementById("calc-delivery").textContent = `${cfg.CURRENCY}${deliveryCharge}`;
     document.getElementById("calc-customer-total").textContent = `${cfg.CURRENCY}${sellingPrice + deliveryCharge}`;
-    
+
     const profitEl = document.getElementById("calc-profit");
     profitEl.textContent = `${cfg.CURRENCY}${netProfit}`;
     profitEl.className = netProfit > 0 ? "text-lg font-extrabold text-emerald-400" : "text-lg font-extrabold text-red-400";
@@ -241,7 +253,7 @@
     const suggested = Number(product.suggested_price || Math.round(wholesale * 1.35));
 
     document.getElementById("order-product-name").textContent = product.name;
-    document.getElementById("order-product-sku").textContent = `SKU: ${product.sku} • Wholesale: ${cfg.CURRENCY}${wholesale}`;
+    document.getElementById("order-product-sku").textContent = `SKU: ${product.sku || "N/A"} • Wholesale: ${cfg.CURRENCY}${wholesale}`;
     document.getElementById("order-qty").value = 1;
     document.getElementById("order-selling-price").value = suggested;
 
@@ -251,9 +263,32 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     loadProducts();
+
+    document.getElementById("search-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      currentSearch = document.getElementById("search-input").value;
+      renderProducts();
+    });
+
+    document.getElementById("search-input")?.addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      renderProducts();
+    });
+
+    document.getElementById("sort-select")?.addEventListener("change", (e) => {
+      currentSort = e.target.value;
+      renderProducts();
+    });
+
+    document.getElementById("offers-only-btn")?.addEventListener("click", () => {
+      offersOnly = !offersOnly;
+      renderProducts();
+    });
+
     document.getElementById("close-order-modal")?.addEventListener("click", () => {
       document.getElementById("order-modal").classList.add("hidden");
     });
+
     document.getElementById("order-qty")?.addEventListener("input", calculateProfit);
     document.getElementById("order-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("order-delivery-area")?.addEventListener("change", calculateProfit);

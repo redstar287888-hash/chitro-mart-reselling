@@ -1,0 +1,272 @@
+(function () {
+  const cfg = window.APP_CONFIG || {
+    CURRENCY: "৳",
+    DELIVERY_DHAKA: 70,
+    DELIVERY_OUTSIDE: 120,
+    SUPABASE_URL: "https://dhskoggzazqroylpugua.supabase.co",
+    SUPABASE_ANON_KEY: "sb_publishable_gCPTfM_glcPpQuIB2-U2ww_u_zVy1DB"
+  };
+
+  let product = null;
+  let gallery = [];
+  let activeImgIdx = 0;
+  let currentUser = null;
+  let currentProfile = null;
+
+  const FALLBACK_IMG =
+    "data:image/svg+xml;charset=UTF-8," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#0e1520"/><text x="200" y="210" font-size="60" text-anchor="middle">🛍️</text></svg>`
+    );
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+  function getSupabase() {
+    if (window._lpSb) return window._lpSb;
+    if (typeof window.supabase !== "undefined" && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+      window._lpSb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+      return window._lpSb;
+    }
+    return null;
+  }
+
+  function showToast(msg, type = "success") {
+    const container = document.getElementById("toast-container");
+    if (!container) return;
+    const toast = document.createElement("div");
+    const color = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-emerald-950/95 border-emerald-400/60 text-emerald-50";
+    toast.className = `toast-item px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 ${color}`;
+    toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(msg)}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3200);
+  }
+
+  function renderGallery() {
+    const mainImg = document.getElementById("lp-main-img");
+    const counter = document.getElementById("lp-img-counter");
+    const thumbs = document.getElementById("lp-thumbs");
+    const prevBtn = document.getElementById("lp-prev-img");
+    const nextBtn = document.getElementById("lp-next-img");
+
+    const imgs = gallery.length > 0 ? gallery : [FALLBACK_IMG];
+    if (activeImgIdx >= imgs.length) activeImgIdx = 0;
+    if (activeImgIdx < 0) activeImgIdx = imgs.length - 1;
+
+    mainImg.src = imgs[activeImgIdx];
+    mainImg.onerror = () => { mainImg.src = FALLBACK_IMG; };
+    counter.textContent = `${activeImgIdx + 1} / ${imgs.length}`;
+
+    if (imgs.length > 1) {
+      prevBtn.classList.remove("hidden");
+      nextBtn.classList.remove("hidden");
+      thumbs.innerHTML = imgs.map((url, idx) => `
+        <button type="button" data-img-idx="${idx}" class="shrink-0 w-16 h-16 rounded-xl bg-[#0a121c] p-1 border-2 ${idx === activeImgIdx ? "border-emerald-400" : "border-transparent opacity-60 hover:opacity-100"} cursor-pointer">
+          <img src="${escapeHtml(url)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain rounded-lg" />
+        </button>
+      `).join("");
+
+      thumbs.querySelectorAll("[data-img-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeImgIdx = Number(btn.getAttribute("data-img-idx"));
+          renderGallery();
+        });
+      });
+    } else {
+      prevBtn.classList.add("hidden");
+      nextBtn.classList.add("hidden");
+      thumbs.innerHTML = "";
+    }
+  }
+
+  function calculateProfit() {
+    if (!product) return;
+    const qty = Math.max(1, Number(document.getElementById("lp-qty").value || 1));
+    const wholesale = Number(product.reseller_price || 0) * qty;
+    const area = document.getElementById("lp-delivery-area").value;
+    const delivery = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
+    const selling = Number(document.getElementById("lp-selling-price").value || 0);
+    const profit = selling - wholesale;
+
+    document.getElementById("lp-calc-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
+    document.getElementById("lp-calc-delivery").textContent = `${cfg.CURRENCY}${delivery}`;
+    document.getElementById("lp-calc-total").textContent = `${cfg.CURRENCY}${selling + delivery}`;
+
+    const profitEl = document.getElementById("lp-calc-profit");
+    profitEl.textContent = `${cfg.CURRENCY}${profit}`;
+    profitEl.className = profit > 0 ? "text-emerald-400 font-extrabold" : "text-red-400 font-extrabold";
+  }
+
+  async function initAuth(sb) {
+    try {
+      const { data } = await sb.auth.getUser();
+      if (data && data.user) {
+        currentUser = data.user;
+        const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+        currentProfile = prof || { full_name: currentUser.user_metadata?.full_name || "Profile", phone: currentUser.user_metadata?.phone || "", verification_status: "unverified" };
+        const name = escapeHtml((currentProfile.full_name || "Profile").split(" ")[0]);
+        document.getElementById("lp-nav-auth").innerHTML = `<a href="/dashboard.html" class="px-3.5 py-1.5 rounded-full brand-btn text-white text-xs font-bold">👤 ${name}</a>`;
+        document.getElementById("lp-reseller-name").value = currentProfile.full_name || "";
+        document.getElementById("lp-reseller-phone").value = currentProfile.phone || "";
+      }
+    } catch (e) { console.warn(e); }
+  }
+
+  async function loadLandingPage() {
+    const params = new URLSearchParams(window.location.search);
+    const prodId = params.get("id");
+    const sb = getSupabase();
+
+    if (!prodId || !sb) {
+      document.getElementById("lp-loading").classList.add("hidden");
+      document.getElementById("lp-not-found").classList.remove("hidden");
+      return;
+    }
+
+    await initAuth(sb);
+
+    const { data, error } = await sb.from("products").select("*").eq("id", prodId).maybeSingle();
+    document.getElementById("lp-loading").classList.add("hidden");
+
+    if (error || !data) {
+      document.getElementById("lp-not-found").classList.remove("hidden");
+      return;
+    }
+
+    product = data;
+    document.title = `${product.name} | Chitro Mart Reselling`;
+
+    // Combine image_url + images array (unique & clean)
+    const rawList = [];
+    if (product.image_url) rawList.push(product.image_url);
+    if (Array.isArray(product.images)) {
+      product.images.forEach((u) => { if (u && typeof u === "string") rawList.push(u); });
+    }
+    gallery = [...new Set(rawList)];
+
+    const wholesale = Number(product.reseller_price || 0);
+    const suggested = Number(product.suggested_price || Math.round(wholesale * 1.35));
+    const estProfit = Math.max(0, suggested - wholesale);
+    const inStock = Number(product.stock) > 0;
+
+    document.getElementById("lp-category").textContent = product.category || "General";
+    document.getElementById("lp-sku").textContent = `SKU: ${product.sku || "CM-" + product.id}`;
+    const stEl = document.getElementById("lp-stock");
+    stEl.textContent = inStock ? `✅ In Stock (${product.stock})` : "❌ Out of Stock";
+    stEl.className = `px-2.5 py-0.5 rounded-full font-bold ${inStock ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}`;
+
+    document.getElementById("lp-title").textContent = product.name;
+    document.getElementById("lp-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
+    document.getElementById("lp-suggested").textContent = `${cfg.CURRENCY}${suggested}`;
+    document.getElementById("lp-profit").textContent = `+${cfg.CURRENCY}${estProfit}`;
+    document.getElementById("lp-mobile-price").textContent = `${cfg.CURRENCY}${wholesale}`;
+    document.getElementById("lp-description").textContent = product.description || "প্রিমিয়াম কোয়ালিটি পণ্য—সারাদেশের ৬৪ জেলায় দ্রুত হোম ডেলিভারি।";
+
+    document.getElementById("lp-selling-price").value = suggested;
+    calculateProfit();
+    renderGallery();
+
+    document.getElementById("lp-content").classList.remove("hidden");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadLandingPage();
+
+    document.getElementById("lp-prev-img")?.addEventListener("click", () => { activeImgIdx--; renderGallery(); });
+    document.getElementById("lp-next-img")?.addEventListener("click", () => { activeImgIdx++; renderGallery(); });
+
+    document.getElementById("lp-qty")?.addEventListener("input", calculateProfit);
+    document.getElementById("lp-selling-price")?.addEventListener("input", calculateProfit);
+    document.getElementById("lp-delivery-area")?.addEventListener("change", calculateProfit);
+
+    // Download All Photos
+    document.getElementById("lp-download-all")?.addEventListener("click", async () => {
+      if (gallery.length === 0) return;
+      showToast(`${gallery.length}টি ছবি ডাউনলোড শুরু হচ্ছে...`);
+      for (let i = 0; i < gallery.length; i++) {
+        try {
+          const res = await fetch(gallery[i]);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = `${product.sku || "product"}-${i + 1}.png`;
+          document.body.appendChild(a); a.click(); a.remove();
+          URL.revokeObjectURL(url);
+        } catch {
+          window.open(gallery[i], "_blank");
+        }
+      }
+    });
+
+    // Copy Post Text
+    document.getElementById("lp-copy-text")?.addEventListener("click", () => {
+      if (!product) return;
+      const suggested = Number(product.suggested_price || Math.round(product.reseller_price * 1.35));
+      const text = `🔥 ${product.name}\n📌 কোড: ${product.sku || product.id}\n💰 দাম: মাত্র ${suggested} টাকা\n📝 ${product.description || ""}\n🚚 ৬৪ জেলায় ক্যাশ অন ডেলিভারি!\n📩 অর্ডার করতে ইনবক্স করুন।`;
+      navigator.clipboard.writeText(text).then(() => showToast("মার্কেটিং পোস্ট কপি হয়েছে!"));
+    });
+
+    // Copy Landing Page Link
+    document.getElementById("lp-copy-link")?.addEventListener("click", () => {
+      navigator.clipboard.writeText(window.location.href).then(() => showToast("ল্যান্ডিং পেজ লিংক কপি হয়েছে!"));
+    });
+
+    // Submit Order from Landing Page
+    document.getElementById("lp-order-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!product) return;
+
+      if (!currentUser) {
+        showToast("অর্ডার করতে আগে Login বা Sign Up করুন!", "error");
+        setTimeout(() => { window.location.href = "/dashboard.html"; }, 1200);
+        return;
+      }
+      if (currentProfile?.verification_status !== "verified") {
+        showToast("অর্ডার করার আগে প্রোফাইল ভেরিফাই করে অ্যাডমিন অনুমোদন নিন!", "error");
+        setTimeout(() => { window.location.href = "/dashboard.html?verify=1"; }, 1400);
+        return;
+      }
+
+      const qty = Math.max(1, Number(document.getElementById("lp-qty").value || 1));
+      const wholesale = Number(product.reseller_price || 0) * qty;
+      const selling = Number(document.getElementById("lp-selling-price").value || 0);
+      const area = document.getElementById("lp-delivery-area").value;
+      const delivery = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
+      const profit = selling - wholesale;
+
+      if (profit <= 0) { showToast("বিক্রয়মূল্য পাইকারি দামের চেয়ে বেশি দিন!", "error"); return; }
+
+      const payload = {
+        order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
+        reseller_id: currentUser.id,
+        reseller_name: document.getElementById("lp-reseller-name").value.trim(),
+        reseller_phone: document.getElementById("lp-reseller-phone").value.trim(),
+        product_id: product.id,
+        product_name: product.name,
+        product_sku: product.sku || "",
+        quantity: qty,
+        reseller_price: wholesale,
+        selling_price: selling,
+        delivery_charge: delivery,
+        profit: profit,
+        customer_name: document.getElementById("lp-customer-name").value.trim(),
+        customer_phone: document.getElementById("lp-customer-phone").value.trim(),
+        customer_address: document.getElementById("lp-customer-address").value.trim(),
+        delivery_area: area,
+        note: document.getElementById("lp-note").value.trim(),
+        status: "pending"
+      };
+
+      const sb = getSupabase();
+      const { error } = await sb.from("orders").insert([payload]);
+      if (error) { showToast("সমস্যা: " + error.message, "error"); return; }
+
+      showToast(`অর্ডার ${payload.order_code} সফলভাবে জমা হয়েছে!`);
+      document.getElementById("lp-order-form").reset();
+      document.getElementById("lp-selling-price").value = Number(product.suggested_price || Math.round(product.reseller_price * 1.35));
+      calculateProfit();
+    });
+  });
+})();

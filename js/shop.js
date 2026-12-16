@@ -8,7 +8,7 @@
     SUPABASE_ANON_KEY: "sb_publishable_gCPTfM_glcPpQuIB2-U2ww_u_zVy1DB"
   };
 
-  // স্ক্রিনশটের নতুন ৮টি মূল ক্যাটাগরি
+  // স্ক্রিনশটের নতুন 16টি মূল ক্যাটাগরি
   const CATEGORIES = [
     { id: "Winter", label: "Winter", icon: "🧥", color: "from-blue-600/25 to-slate-900/50" },
     { id: "Men's Fashion", label: "Men's Fashion", icon: "👔", color: "from-emerald-600/25 to-slate-900/50" },

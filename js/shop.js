@@ -8,16 +8,35 @@
     SUPABASE_ANON_KEY: "sb_publishable_gCPTfM_glcPpQuIB2-U2ww_u_zVy1DB"
   };
 
+  const CATEGORIES = [
+    { id: "Fashion (Clothes)", label: "Fashion", icon: "👕", color: "from-purple-600/30 to-indigo-900/40" },
+    { id: "Shoes & Footwear", label: "Shoes", icon: "👟", color: "from-fuchsia-600/30 to-purple-900/40" },
+    { id: "Bags & Accessories", label: "Bags", icon: "👜", color: "from-violet-600/30 to-purple-900/40" },
+    { id: "Electronics & Gadgets", label: "Gadgets", icon: "🎧", color: "from-purple-500/30 to-slate-900/40" },
+    { id: "Home & Kitchen", label: "Kitchen", icon: "🍳", color: "from-indigo-600/30 to-purple-900/40" },
+    { id: "Beauty & Personal Care", label: "Beauty", icon: "💄", color: "from-pink-600/30 to-purple-900/40" },
+    { id: "Sports & Fitness", label: "Sports", icon: "⚽", color: "from-purple-600/30 to-blue-900/40" },
+    { id: "More Products", label: "All Items", icon: "🎁", color: "from-emerald-500/30 to-purple-900/40" }
+  ];
+
   let allProducts = [];
   let currentCategory = "ALL";
   let currentSearch = "";
   let offersOnly = false;
   let currentSort = "featured";
   let activeOrderProduct = null;
+  let currentUser = null;
+  let currentProfile = null;
   let cart = JSON.parse(localStorage.getItem("cmr_cart") || "[]");
 
+  const FALLBACK_IMG =
+    "data:image/svg+xml;charset=UTF-8," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#160c2e"/><text x="150" y="160" font-size="48" text-anchor="middle">🛍️</text></svg>`
+    );
+
   function escapeHtml(str) {
-    if (!str) return "";
+    if (str === null || str === undefined) return "";
     return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -44,13 +63,120 @@
     if (!container) return;
     const toast = document.createElement("div");
     const colorClass = type === "error" ? "bg-red-950/95 border-red-500/60 text-red-100" : "bg-purple-950/95 border-purple-400/60 text-purple-50";
-    toast.className = `toast-item px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 ${colorClass}`;
+    toast.className = `toast-item px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2 ${colorClass}`;
     toast.innerHTML = `<span>${type === "error" ? "⚠️" : "✅"}</span><span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3200);
+    setTimeout(() => toast.remove(), 3000);
   };
 
-  // Load Products Directly from Supabase
+  // Auth Session & Profile Check
+  async function initAuthUI() {
+    const sb = getSupabase();
+    if (!sb) return;
+
+    try {
+      const { data } = await sb.auth.getUser();
+      if (data && data.user) {
+        currentUser = data.user;
+        const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+        currentProfile = prof || { full_name: currentUser.user_metadata?.full_name || "Reseller", phone: currentUser.user_metadata?.phone || "" };
+
+        const displayName = escapeHtml((currentProfile.full_name || "Profile").split(" ")[0]);
+
+        const navAuth = document.getElementById("nav-auth-area");
+        if (navAuth) {
+          navAuth.innerHTML = `
+            <a href="/dashboard.html" class="px-3.5 py-1.5 sm:py-2 rounded-full purple-gradient-btn text-white text-xs font-bold flex items-center gap-1.5">
+              <span>👤</span><span>${displayName}</span>
+            </a>
+            <button type="button" onclick="window.logoutShopUser()" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-xs font-semibold text-red-200 cursor-pointer">
+              Logout
+            </button>
+          `;
+        }
+
+        const mobAuth = document.getElementById("mobile-auth-area");
+        if (mobAuth) {
+          mobAuth.innerHTML = `
+            <a href="/dashboard.html" class="flex-1 text-center py-2 rounded-xl purple-gradient-btn text-white text-xs font-bold">👤 ${displayName} (Dashboard)</a>
+            <button type="button" onclick="window.logoutShopUser()" class="px-4 py-2 rounded-xl bg-red-950/50 border border-red-500/40 text-red-200 text-xs font-bold">Logout</button>
+          `;
+        }
+
+        const mobProfLink = document.getElementById("mobile-profile-link");
+        if (mobProfLink) {
+          mobProfLink.innerHTML = `<span class="text-base">📊</span><span>${displayName}</span>`;
+        }
+      }
+    } catch (err) {
+      console.warn("Auth check skipped:", err);
+    }
+  }
+
+  window.logoutShopUser = async function () {
+    const sb = getSupabase();
+    if (sb) await sb.auth.signOut();
+    window.showToast("সফলভাবে লগআউট হয়েছে!");
+    setTimeout(() => window.location.reload(), 600);
+  };
+
+  // Render Categories
+  function renderCategories() {
+    const grid = document.getElementById("category-grid");
+    const dropdown = document.getElementById("categories-dropdown-menu");
+
+    if (grid) {
+      grid.innerHTML = CATEGORIES.map((cat) => {
+        const isAllBtn = cat.id === "More Products";
+        const isActive = isAllBtn ? currentCategory === "ALL" : currentCategory === cat.id;
+        return `
+          <button type="button" data-cat="${escapeHtml(cat.id)}" class="category-card ${isActive ? "active" : ""} shrink-0 w-24 sm:w-28 lg:w-auto rounded-2xl p-3 text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${cat.color} border border-purple-500/30 flex items-center justify-center text-2xl">${cat.icon}</div>
+            <span class="text-[11px] font-semibold text-slate-200 truncate w-full">${escapeHtml(cat.label)}</span>
+          </button>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.getAttribute("data-cat");
+          selectCategory(cat === "More Products" ? "ALL" : cat);
+        });
+      });
+    }
+
+    if (dropdown) {
+      dropdown.innerHTML =
+        `<button type="button" data-cat="ALL" class="w-full text-left px-4 py-2.5 text-xs hover:bg-purple-600/30 text-purple-200 font-bold border-b border-purple-500/20">✨ All Categories</button>` +
+        CATEGORIES.filter((c) => c.id !== "More Products").map((cat) => `
+          <button type="button" data-cat="${escapeHtml(cat.id)}" class="w-full text-left px-4 py-2 text-xs hover:bg-purple-600/30 text-slate-200 flex items-center gap-2">
+            <span>${cat.icon}</span><span>${escapeHtml(cat.id)}</span>
+          </button>
+        `).join("");
+
+      dropdown.querySelectorAll("[data-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectCategory(btn.getAttribute("data-cat"));
+          dropdown.classList.add("hidden");
+        });
+      });
+    }
+  }
+
+  function selectCategory(cat) {
+    currentCategory = cat;
+    renderCategories();
+    renderProducts();
+    document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  window.toggleOffersFilter = function () {
+    offersOnly = !offersOnly;
+    renderProducts();
+    document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // Load Real Products from Supabase
   async function loadProducts() {
     const sb = getSupabase();
     if (sb) {
@@ -74,26 +200,21 @@
     renderProducts();
   }
 
-  // Render Products Grid
+  // Render Products Grid (Mobile 2-Cols, Desktop 4-Cols)
   function renderProducts() {
     const grid = document.getElementById("products-grid");
     const countEl = document.getElementById("products-count");
+    const labelEl = document.getElementById("active-category-label");
     if (!grid) return;
 
     let filtered = [...allProducts];
 
-    if (currentCategory !== "ALL") {
-      filtered = filtered.filter((p) => p.category === currentCategory);
-    }
-    if (offersOnly) {
-      filtered = filtered.filter((p) => p.is_offer);
-    }
+    if (currentCategory !== "ALL") filtered = filtered.filter((p) => p.category === currentCategory);
+    if (offersOnly) filtered = filtered.filter((p) => Number(p.suggested_price || 0) > Number(p.reseller_price || 0));
     if (currentSearch.trim() !== "") {
       const q = currentSearch.toLowerCase();
       filtered = filtered.filter(
-        (p) =>
-          (p.name && p.name.toLowerCase().includes(q)) ||
-          (p.sku && p.sku.toLowerCase().includes(q))
+        (p) => (p.name && p.name.toLowerCase().includes(q)) || (p.sku && p.sku.toLowerCase().includes(q)) || (p.category && p.category.toLowerCase().includes(q))
       );
     }
 
@@ -107,17 +228,17 @@
       );
     }
 
+    if (labelEl) labelEl.textContent = currentCategory === "ALL" ? (offersOnly ? "🔥 Hot Reseller Offers" : "All Wholesale Products") : currentCategory;
     if (countEl) countEl.textContent = `${filtered.length} টি প্রোডাক্ট`;
 
-    // Empty state: clean, professional customer notice
     if (filtered.length === 0) {
       grid.innerHTML = `
-        <div class="col-span-full text-center py-16 glass-panel rounded-2xl">
-          <p class="text-4xl mb-3">🛍️</p>
+        <div class="col-span-full text-center py-14 glass-panel rounded-2xl px-4">
+          <p class="text-4xl mb-2">🛍️</p>
           <h3 class="text-base sm:text-lg font-bold text-white mb-1">নতুন স্টক খুব শীঘ্রই যুক্ত হচ্ছে!</h3>
-          <p class="text-xs text-slate-400 mb-5">আমাদের পাইকারি কালেকশনে আকর্ষণীয় পণ্য যোগ করার কাজ চলছে। নিয়মিত চেক করুন।</p>
-          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-6 py-2.5 rounded-full purple-gradient-btn text-white text-xs font-semibold inline-flex items-center gap-2">
-            <span>💬</span><span>WhatsApp সাপোর্টে যোগাযোগ করুন</span>
+          <p class="text-xs text-slate-400 mb-4">আমাদের পাইকারি কালেকশনে সেরা পণ্য যোগ করার কাজ চলছে।</p>
+          <a href="https://wa.me/${cfg.WHATSAPP_NUMBER}" target="_blank" class="px-5 py-2.5 rounded-full purple-gradient-btn text-white text-xs font-semibold inline-flex items-center gap-2">
+            <span>💬</span><span>WhatsApp সাপোর্ট</span>
           </a>
         </div>
       `;
@@ -133,103 +254,189 @@
       return `
         <article class="product-card rounded-2xl overflow-hidden flex flex-col justify-between">
           <div>
-            <div class="relative bg-[#1a1035] h-52 overflow-hidden group">
-              <img src="${escapeHtml(p.image_url)}" class="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300" />
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+            <div onclick="window.openQuickView(${p.id})" class="relative bg-[#1a1035] h-36 sm:h-48 overflow-hidden group cursor-pointer">
+              <img src="${escapeHtml(p.image_url || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain p-2.5 group-hover:scale-105 transition-transform duration-300" />
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold ${
                 inStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-red-500/20 text-red-300 border border-red-500/40"
               }">
-                ${inStock ? `In Stock (${p.stock})` : "Out of Stock"}
+                ${inStock ? `Stock: ${p.stock}` : "Out"}
               </span>
-              <span class="absolute bottom-2 left-2.5 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-purple-300 border border-purple-500/30">
-                SKU: ${escapeHtml(p.sku || "CM-" + p.id)}
+              <span class="hidden sm:inline-block absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-purple-300 border border-purple-500/30">
+                ${escapeHtml(p.sku || "CM-" + p.id)}
               </span>
             </div>
-            <div class="p-4">
-              <p class="text-[11px] font-medium text-purple-400 mb-1">${escapeHtml(p.category || "General")}</p>
-              <h3 class="text-sm sm:text-base font-bold text-white line-clamp-2 min-h-[2.75rem]">${escapeHtml(p.name)}</h3>
-              <p class="text-xs text-slate-400 mt-1 line-clamp-2">${escapeHtml(p.description || "")}</p>
-              <div class="mt-3 p-3 rounded-xl bg-purple-950/40 border border-purple-500/25 flex items-center justify-between">
+
+            <div class="p-2.5 sm:p-4">
+              <p class="text-[10px] font-medium text-purple-400 truncate">${escapeHtml(p.category || "General")}</p>
+              <h3 onclick="window.openQuickView(${p.id})" class="text-xs sm:text-sm font-bold text-white line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem] mt-0.5 cursor-pointer hover:text-purple-300">${escapeHtml(p.name)}</h3>
+              
+              <div class="mt-2 p-2 sm:p-2.5 rounded-xl bg-purple-950/45 border border-purple-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-0.5">
                 <div>
-                  <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Wholesale</span>
-                  <span class="text-lg font-extrabold text-white">${cfg.CURRENCY}${wholesale}</span>
+                  <span class="text-[9px] text-slate-400 block">Wholesale</span>
+                  <span class="text-sm sm:text-base font-extrabold text-white">${cfg.CURRENCY}${wholesale}</span>
                 </div>
-                <div class="text-right">
-                  <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Sell & Profit</span>
-                  <span class="text-xs font-bold text-emerald-400">Sell ~${cfg.CURRENCY}${suggested} (+${cfg.CURRENCY}${estProfit})</span>
+                <div class="sm:text-right">
+                  <span class="text-[9px] text-slate-400 hidden sm:block">Est. Profit</span>
+                  <span class="text-[10px] sm:text-xs font-bold text-emerald-400">+${cfg.CURRENCY}${estProfit} লাভ</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="px-4 pb-4">
-            <button type="button" ${!inStock ? "disabled" : ""} onclick="window.openOrderModal(${p.id})" class="w-full py-2.5 rounded-xl purple-gradient-btn text-xs font-bold text-white cursor-pointer disabled:opacity-40">
-              Order Now →
-            </button>
+
+          <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4 space-y-1.5">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="window.downloadProductImg(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-purple-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">⬇️ ছবি</button>
+              <button type="button" onclick="window.copyProductDetails(${p.id})" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-purple-500/20 text-[10px] sm:text-xs text-slate-200 cursor-pointer">📋 কপি</button>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" onclick="window.addToCart(${p.id})" class="col-span-2 py-2 rounded-xl border border-purple-500/50 hover:bg-purple-600/20 text-[10px] sm:text-xs font-semibold text-purple-200 cursor-pointer">+ Cart</button>
+              <button type="button" ${!inStock ? "disabled" : ""} onclick="window.openOrderModal(${p.id})" class="col-span-3 py-2 rounded-xl purple-gradient-btn text-[10px] sm:text-xs font-bold text-white cursor-pointer disabled:opacity-40">Order →</button>
+            </div>
           </div>
         </article>
       `;
     }).join("");
   }
 
-  // Handle Order Submit
-  async function handleOrderSubmit(e) {
-    e.preventDefault();
-    if (!activeOrderProduct) return;
+  // Quick View Modal
+  window.openQuickView = function (productId) {
+    const p = allProducts.find((x) => x.id === productId);
+    if (!p) return;
+    const wholesale = Number(p.reseller_price || 0);
+    const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
 
-    const qty = Math.max(1, Number(document.getElementById("order-qty").value || 1));
-    const unitWholesale = Number(activeOrderProduct.reseller_price || 0);
-    const totalWholesale = unitWholesale * qty;
-    const sellingPrice = Number(document.getElementById("order-selling-price").value || 0);
-    const area = document.getElementById("order-delivery-area").value;
-    const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
-    const profit = sellingPrice - totalWholesale;
+    document.getElementById("qv-sku").textContent = `SKU: ${p.sku || "CM-" + p.id}`;
+    document.getElementById("qv-img").src = p.image_url || FALLBACK_IMG;
+    document.getElementById("qv-category").textContent = p.category || "General";
+    document.getElementById("qv-title").textContent = p.name;
+    document.getElementById("qv-stock").textContent = Number(p.stock) > 0 ? `✅ In Stock (${p.stock} pcs)` : "❌ Out of Stock";
+    document.getElementById("qv-wholesale").textContent = `${cfg.CURRENCY}${wholesale}`;
+    document.getElementById("qv-suggested").textContent = `${cfg.CURRENCY}${suggested}`;
+    document.getElementById("qv-profit").textContent = `+${cfg.CURRENCY}${Math.max(0, suggested - wholesale)}`;
+    document.getElementById("qv-desc").textContent = p.description || "সেরা মানের পণ্য—৬৪ জেলায় হোম ডেলিভারি।";
 
-    if (profit <= 0) {
-      window.showToast("বিক্রয়মূল্য অবশ্যই পাইকারি দামের চেয়ে বেশি হতে হবে!", "error");
-      return;
-    }
-
-    const payload = {
-      order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
-      reseller_name: document.getElementById("order-reseller-name").value.trim(),
-      reseller_phone: document.getElementById("order-reseller-phone").value.trim(),
-      product_name: activeOrderProduct.name,
-      product_sku: activeOrderProduct.sku || "",
-      quantity: qty,
-      reseller_price: totalWholesale,
-      selling_price: sellingPrice,
-      delivery_charge: deliveryCharge,
-      profit: profit,
-      customer_name: document.getElementById("order-customer-name").value.trim(),
-      customer_phone: document.getElementById("order-customer-phone").value.trim(),
-      customer_address: document.getElementById("order-customer-address").value.trim(),
-      delivery_area: area,
-      status: "pending"
+    document.getElementById("qv-download-btn").onclick = () => window.downloadProductImg(p.id);
+    document.getElementById("qv-copy-btn").onclick = () => window.copyProductDetails(p.id);
+    document.getElementById("qv-order-btn").onclick = () => {
+      document.getElementById("quickview-modal").classList.add("hidden");
+      window.openOrderModal(p.id);
     };
+    document.getElementById("quickview-modal").classList.remove("hidden");
+  };
 
-    const sb = getSupabase();
-    if (sb) {
-      const { error } = await sb.from("orders").insert([payload]);
-      if (!error) {
-        window.showToast(`অর্ডার ${payload.order_code} সফলভাবে সাবমিট হয়েছে!`);
-        document.getElementById("order-modal").classList.add("hidden");
-        document.getElementById("order-form").reset();
-        return;
-      }
+  window.downloadProductImg = async function (productId) {
+    const p = allProducts.find((x) => x.id === productId);
+    if (!p || !p.image_url) return;
+    try {
+      const res = await fetch(p.image_url);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${p.sku || "product"}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      window.showToast("ছবি ডাউনলোড হয়েছে!");
+    } catch {
+      window.open(p.image_url, "_blank");
+      window.showToast("নতুন ট্যাবে ছবি খোলা হয়েছে—Save করুন।");
     }
+  };
 
-    // Fallback WhatsApp message
-    const waText = `New Order: ${payload.order_code}\nProduct: ${payload.product_name}\nCustomer: ${payload.customer_name} (${payload.customer_phone})\nAddress: ${payload.customer_address}\nTotal: ${cfg.CURRENCY}${sellingPrice + deliveryCharge}`;
-    window.open(`https://wa.me/${cfg.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`, "_blank");
-    window.showToast("অর্ডার WhatsApp-এ পাঠানো হয়েছে!");
-    document.getElementById("order-modal").classList.add("hidden");
+  window.copyProductDetails = function (productId) {
+    const p = allProducts.find((x) => x.id === productId);
+    if (!p) return;
+    const suggested = Number(p.suggested_price || Math.round(p.reseller_price * 1.35));
+    const text = `🔥 ${p.name}\n📌 কোড: ${p.sku || p.id}\n💰 দাম: মাত্র ${suggested} টাকা\n📝 ${p.description || ""}\n🚚 সারাদেশে ক্যাশ অন ডেলিভারি!\n📩 অর্ডার করতে ইনবক্স করুন।`;
+    navigator.clipboard.writeText(text).then(
+      () => window.showToast("পোস্ট টেক্সট কপি হয়েছে!"),
+      () => window.showToast("কপি করতে সমস্যা হয়েছে!", "error")
+    );
+  };
+
+  // Cart Functions
+  function saveCart() {
+    localStorage.setItem("cmr_cart", JSON.stringify(cart));
+    updateCartUI();
   }
 
-  // Profit Calculator
+  window.addToCart = function (productId) {
+    const p = allProducts.find((x) => x.id === productId);
+    if (!p) return;
+    const existing = cart.find((i) => i.id === productId);
+    if (existing) existing.qty += 1;
+    else cart.push({ id: p.id, name: p.name, reseller_price: Number(p.reseller_price), image_url: p.image_url, qty: 1 });
+    saveCart();
+    window.showToast("কার্টে যোগ করা হয়েছে!");
+  };
+
+  window.removeFromCart = function (productId) {
+    cart = cart.filter((i) => i.id !== productId);
+    saveCart();
+  };
+
+  function updateCartUI() {
+    const totalCount = cart.reduce((s, i) => s + i.qty, 0);
+    const totalPrice = cart.reduce((s, i) => s + i.reseller_price * i.qty, 0);
+    if (document.getElementById("cart-count")) document.getElementById("cart-count").textContent = totalCount;
+    if (document.getElementById("mobile-cart-count")) document.getElementById("mobile-cart-count").textContent = totalCount;
+    if (document.getElementById("cart-total-wholesale")) document.getElementById("cart-total-wholesale").textContent = `${cfg.CURRENCY}${totalPrice}`;
+
+    const itemsEl = document.getElementById("cart-items");
+    if (itemsEl) {
+      if (cart.length === 0) {
+        itemsEl.innerHTML = `<p class="text-center text-slate-400 text-xs py-10">আপনার কার্ট খালি রয়েছে।</p>`;
+      } else {
+        itemsEl.innerHTML = cart.map((i) => `
+          <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-500/20 flex items-center gap-3">
+            <img src="${escapeHtml(i.image_url || FALLBACK_IMG)}" class="w-12 h-12 rounded-lg object-contain bg-[#160c2e] p-1" />
+            <div class="flex-1 min-w-0">
+              <h4 class="text-xs font-bold text-white truncate">${escapeHtml(i.name)}</h4>
+              <p class="text-xs text-purple-300">${cfg.CURRENCY}${i.reseller_price} × ${i.qty}</p>
+              <button onclick="window.openOrderModal(${i.id}, ${i.qty})" class="text-[11px] font-semibold text-emerald-400 hover:underline mt-0.5">অর্ডার করুন →</button>
+            </div>
+            <button onclick="window.removeFromCart(${i.id})" class="text-slate-400 hover:text-red-400 px-1.5">✕</button>
+          </div>
+        `).join("");
+      }
+    }
+  }
+
+  // Order Modal & Profit Calculator
+  window.openOrderModal = function (productId, qty = 1) {
+    const p = allProducts.find((x) => x.id === productId);
+    if (!p) return;
+    activeOrderProduct = p;
+
+    const wholesale = Number(p.reseller_price || 0);
+    const suggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
+
+    document.getElementById("order-product-name").textContent = p.name;
+    document.getElementById("order-product-sku").textContent = `SKU: ${p.sku || "N/A"} • Wholesale: ${cfg.CURRENCY}${wholesale}`;
+    document.getElementById("order-qty").value = qty;
+    document.getElementById("order-selling-price").value = suggested * qty;
+
+    // Auto-fill if Reseller is logged in
+    if (currentProfile) {
+      const rName = document.getElementById("order-reseller-name");
+      const rPhone = document.getElementById("order-reseller-phone");
+      if (rName && !rName.value) rName.value = currentProfile.full_name || "";
+      if (rPhone && !rPhone.value) rPhone.value = currentProfile.phone || "";
+    }
+
+    document.getElementById("cart-drawer")?.classList.add("translate-x-full");
+    document.getElementById("cart-backdrop")?.classList.add("hidden");
+
+    calculateProfit();
+    document.getElementById("order-modal").classList.remove("hidden");
+  };
+
   function calculateProfit() {
     if (!activeOrderProduct) return;
     const qty = Math.max(1, Number(document.getElementById("order-qty").value || 1));
-    const unitWholesale = Number(activeOrderProduct.reseller_price || 0);
-    const totalWholesale = unitWholesale * qty;
+    const totalWholesale = Number(activeOrderProduct.reseller_price || 0) * qty;
     const area = document.getElementById("order-delivery-area").value;
     const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
     const sellingPrice = Number(document.getElementById("order-selling-price").value || 0);
@@ -244,51 +451,128 @@
     profitEl.className = netProfit > 0 ? "text-lg font-extrabold text-emerald-400" : "text-lg font-extrabold text-red-400";
   }
 
-  window.openOrderModal = function (productId) {
-    const product = allProducts.find((p) => p.id === productId);
-    if (!product) return;
-    activeOrderProduct = product;
+  async function handleOrderSubmit(e) {
+    e.preventDefault();
+    if (!activeOrderProduct) return;
 
-    const wholesale = Number(product.reseller_price || 0);
-    const suggested = Number(product.suggested_price || Math.round(wholesale * 1.35));
+    const qty = Math.max(1, Number(document.getElementById("order-qty").value || 1));
+    const totalWholesale = Number(activeOrderProduct.reseller_price || 0) * qty;
+    const sellingPrice = Number(document.getElementById("order-selling-price").value || 0);
+    const area = document.getElementById("order-delivery-area").value;
+    const deliveryCharge = area === "Inside Dhaka" ? cfg.DELIVERY_DHAKA : cfg.DELIVERY_OUTSIDE;
+    const profit = sellingPrice - totalWholesale;
 
-    document.getElementById("order-product-name").textContent = product.name;
-    document.getElementById("order-product-sku").textContent = `SKU: ${product.sku || "N/A"} • Wholesale: ${cfg.CURRENCY}${wholesale}`;
-    document.getElementById("order-qty").value = 1;
-    document.getElementById("order-selling-price").value = suggested;
+    if (profit <= 0) {
+      window.showToast("বিক্রয়মূল্য অবশ্যই পাইকারি দামের চেয়ে বেশি হতে হবে!", "error");
+      return;
+    }
 
-    calculateProfit();
-    document.getElementById("order-modal").classList.remove("hidden");
-  };
+    const payload = {
+      order_code: "CM-" + Math.floor(100000 + Math.random() * 900000),
+      reseller_id: currentUser ? currentUser.id : null,
+      reseller_name: document.getElementById("order-reseller-name").value.trim(),
+      reseller_phone: document.getElementById("order-reseller-phone").value.trim(),
+      product_id: typeof activeOrderProduct.id === "number" ? activeOrderProduct.id : null,
+      product_name: activeOrderProduct.name,
+      product_sku: activeOrderProduct.sku || "",
+      quantity: qty,
+      reseller_price: totalWholesale,
+      selling_price: sellingPrice,
+      delivery_charge: deliveryCharge,
+      profit: profit,
+      customer_name: document.getElementById("order-customer-name").value.trim(),
+      customer_phone: document.getElementById("order-customer-phone").value.trim(),
+      customer_address: document.getElementById("order-customer-address").value.trim(),
+      delivery_area: area,
+      note: document.getElementById("order-note").value.trim(),
+      status: "pending"
+    };
+
+    const sb = getSupabase();
+    if (sb) {
+      const { error } = await sb.from("orders").insert([payload]);
+      if (!error) {
+        window.showToast(`অর্ডার ${payload.order_code} সফলভাবে জমা হয়েছে!`);
+        document.getElementById("order-modal").classList.add("hidden");
+        document.getElementById("order-form").reset();
+        return;
+      }
+    }
+
+    window.showToast("অর্ডার সাবমিট করতে সমস্যা হয়েছে, WhatsApp ব্যবহার করুন।", "error");
+  }
 
   document.addEventListener("DOMContentLoaded", () => {
+    renderCategories();
+    updateCartUI();
+    initAuthUI();
     loadProducts();
 
-    document.getElementById("search-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      currentSearch = document.getElementById("search-input").value;
-      renderProducts();
-    });
-
+    // Desktop & Mobile Search
     document.getElementById("search-input")?.addEventListener("input", (e) => {
       currentSearch = e.target.value;
       renderProducts();
     });
+    document.getElementById("search-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
+    });
+    document.getElementById("mobile-search-input")?.addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      renderProducts();
+    });
+    document.getElementById("mobile-search-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
+    });
 
+    // Dropdown & Mobile Menu
+    const dropBtn = document.getElementById("categories-dropdown-btn");
+    const dropMenu = document.getElementById("categories-dropdown-menu");
+    dropBtn?.addEventListener("click", () => dropMenu?.classList.toggle("hidden"));
+    document.addEventListener("click", (e) => {
+      if (dropBtn && dropMenu && !dropBtn.contains(e.target) && !dropMenu.contains(e.target)) dropMenu.classList.add("hidden");
+    });
+
+    document.getElementById("mobile-menu-btn")?.addEventListener("click", () => {
+      document.getElementById("mobile-menu")?.classList.toggle("hidden");
+    });
+
+    document.getElementById("view-all-categories-btn")?.addEventListener("click", () => {
+      currentCategory = "ALL";
+      offersOnly = false;
+      renderCategories();
+      renderProducts();
+      document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" });
+    });
+
+    document.getElementById("offers-only-btn")?.addEventListener("click", window.toggleOffersFilter);
     document.getElementById("sort-select")?.addEventListener("change", (e) => {
       currentSort = e.target.value;
       renderProducts();
     });
 
-    document.getElementById("offers-only-btn")?.addEventListener("click", () => {
-      offersOnly = !offersOnly;
-      renderProducts();
-    });
+    // Cart Drawer Controls
+    const openCart = () => {
+      document.getElementById("cart-drawer")?.classList.remove("translate-x-full");
+      document.getElementById("cart-backdrop")?.classList.remove("hidden");
+    };
+    const closeCart = () => {
+      document.getElementById("cart-drawer")?.classList.add("translate-x-full");
+      document.getElementById("cart-backdrop")?.classList.add("hidden");
+    };
+    document.getElementById("cart-btn")?.addEventListener("click", openCart);
+    document.getElementById("mobile-cart-btn")?.addEventListener("click", openCart);
+    document.getElementById("close-cart-btn")?.addEventListener("click", closeCart);
+    document.getElementById("cart-backdrop")?.addEventListener("click", closeCart);
 
+    // Modals
+    document.getElementById("close-quickview-modal")?.addEventListener("click", () => {
+      document.getElementById("quickview-modal").classList.add("hidden");
+    });
     document.getElementById("close-order-modal")?.addEventListener("click", () => {
       document.getElementById("order-modal").classList.add("hidden");
     });
-
     document.getElementById("order-qty")?.addEventListener("input", calculateProfit);
     document.getElementById("order-selling-price")?.addEventListener("input", calculateProfit);
     document.getElementById("order-delivery-area")?.addEventListener("change", calculateProfit);

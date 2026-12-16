@@ -105,8 +105,7 @@
       extraPercent: document.getElementById("sync-extra-percent")?.value,
       minFloor: document.getElementById("sync-min-profit-floor")?.value,
       defaultCat: document.getElementById("sync-default-cat")?.value,
-      pageRange: document.getElementById("sync-page-range")?.value,
-      skipLowMargin: document.getElementById("sync-skip-low-margin")?.checked
+      pageRange: document.getElementById("sync-page-range")?.value
     };
     localStorage.setItem(`cmr_supplier_${sId}`, JSON.stringify(data));
     if (!silent) window.showToast("সাপ্লায়ারের তথ্য ও প্রফিট সেটিংস সেভ হয়েছে!");
@@ -126,7 +125,6 @@
       if (saved.minFloor) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
       if (saved.defaultCat) document.getElementById("sync-default-cat").value = saved.defaultCat;
       if (saved.pageRange) document.getElementById("sync-page-range").value = saved.pageRange;
-      if (typeof saved.skipLowMargin === "boolean") document.getElementById("sync-skip-low-margin").checked = saved.skipLowMargin;
     } catch (e) { console.warn(e); }
   }
 
@@ -139,7 +137,6 @@
     const totalResellerProfit = orders.reduce((s, o) => s + Number(o.profit || 0), 0);
     const stockOutCount = products.filter((p) => Number(p.stock) <= 0).length;
 
-    // Calculate Admin Net Profit across all delivered/active orders
     let totalAdminNetProfit = 0;
     orders.forEach((o) => {
       if (o.status !== "cancelled") {
@@ -197,7 +194,7 @@
     }
   }
 
-  // 2. ORDERS & WALLET CREDIT TRIGGER
+  // 2. ORDERS PIPELINE
   function renderOrders() {
     const listEl = document.getElementById("admin-orders-list");
     if (!listEl) return;
@@ -268,7 +265,7 @@
     if (ord) ord.status = newStatus;
 
     if (newStatus === "delivered") {
-      window.showToast(`অর্ডারটি Delivered হয়েছে এবং রিসেলারের ওয়ালেটে ৳${ord?.profit || 0} লাভ জমা হয়েছে!`);
+      window.showToast(`অর্ডার Delivered হয়েছে এবং রিসেলারের ওয়ালেটে ৳${ord?.profit || 0} জমা হয়েছে!`);
     } else {
       window.showToast(`অর্ডার স্ট্যাটাস '${newStatus}' করা হয়েছে!`);
     }
@@ -312,7 +309,7 @@
     renderProducts(); renderOverview();
   };
 
-  // 3. PRODUCTS TABLE WITH NET PROFIT & LIVE DETECTOR
+  // 3. PRODUCTS TABLE WITH LIVE NET PROFIT
   function renderProducts() {
     const table = document.getElementById("admin-products-table");
     if (!table) return;
@@ -358,7 +355,7 @@
         </td>
         <td class="p-3">
           <strong class="${isLowProfit ? "text-amber-400" : "text-emerald-300"} block font-black text-sm">+${cfg.CURRENCY}${adminNet}</strong>
-          ${isLowProfit ? `<span class="text-[9px] text-amber-400 font-semibold block">⚠️ &lt;১০০৳ লাভ</span>` : `<span class="text-[9px] text-slate-500 block">সুরক্ষিত লাভ</span>`}
+          ${isLowProfit ? `<span class="text-[9px] text-amber-400 font-semibold block">⚠️ &lt;১০০৳ লাভ</span>` : `<span class="text-[9px] text-slate-500 block">সুরক্ষিত</span>`}
         </td>
         <td class="p-3">
           <button type="button" onclick="window.toggleProductStock(${p.id}, ${isInStock ? 0 : 20})" class="px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${isInStock ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/35" : "bg-red-500/20 text-red-300 border border-red-500/40 hover:bg-red-500/35"}">
@@ -386,7 +383,7 @@
     updateBulkBar();
   }
 
-  // Live Modal Profit Calculator & ৳100 Loss Protector
+  // Live Modal Profit Calculator
   function updateModalProfitDetector() {
     const box = document.getElementById("prod-profit-detector-box");
     if (!box) return;
@@ -403,8 +400,8 @@
       box.className = "p-3 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs space-y-1";
       box.innerHTML = `
         <div class="flex justify-between font-bold">
-          <span>⚠️ আপনার নিট লাভ: <strong class="text-amber-300">৳${adminNet}</strong> (লক্ষ্যমাত্রা: ৳১০০)</span>
-          <span>রিসেলার আয়: <strong>৳${resellerTotal}</strong></span>
+          <span>⚠️ আপনার নিট লাভ: <strong class="text-amber-300">৳${adminNet}</strong> (টার্গেট: ৳১০০)</span>
+          <span>রিসেলার মোট আয়: <strong>৳${resellerTotal}</strong></span>
         </div>
         <p class="text-[10px] text-amber-300">টিপস: নিজের লাভ অন্তত ৳১০০ রাখতে হোলসেল রেট কিছুটা বাড়ান অথবা রিসেলার কমিশন কমান।</p>
       `;
@@ -415,7 +412,7 @@
           <span>✅ আপনার নিট লাভ: <strong class="text-emerald-300">৳${adminNet}</strong></span>
           <span>রিসেলারের মোট আয়: <strong class="text-teal-300">৳${resellerTotal}</strong></span>
         </div>
-        <p class="text-[10px] text-slate-300">সাপ্লায়ার বিল ৳${supCost} এবং কমিশন ৳${comm} বাদ দিয়ে ৳${adminNet} আপনার পকেটে থাকবে।</p>
+        <p class="text-[10px] text-slate-300">সাপ্লায়ার বিল ৳${supCost} ও কমিশন ৳${comm} বাদ দিয়ে ৳${adminNet} আপনার পকেটে থাকবে।</p>
       `;
     }
   }
@@ -480,7 +477,7 @@
     renderProducts(); renderOverview();
   }
 
-  // Multi-Supplier API Extraction & Dynamic Price Scaling
+  // API Extraction Helper
   function extractProductArray(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw?.data?.data && Array.isArray(raw.data.data)) return raw.data.data;
@@ -532,14 +529,12 @@
     return { wholesale, supplierCost };
   }
 
-  // Dynamic Scaling with ৳100 Loss Protector
+  // Auto Calculations (Keeps ALL products, sets intelligent defaults)
   function mapAndPriceProducts(rawArr, sourceUrl = "") {
-    const minAdminProfit = Number(document.getElementById("sync-min-admin-profit")?.value || 100);
     const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 10);
     const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 25);
     const minFloor = Number(document.getElementById("sync-min-profit-floor")?.value || 50);
     const chosenCat = document.getElementById("sync-default-cat").value;
-    const skipLowMargin = document.getElementById("sync-skip-low-margin")?.checked;
     let origin = "";
     try { if (sourceUrl) origin = new URL(sourceUrl).origin; } catch {}
 
@@ -553,22 +548,9 @@
       if (wholesale <= 0) return;
 
       // 1. Commission Calculation
-      let commission = Math.round((wholesale * commPercent) / 100);
+      const commission = Math.round((wholesale * commPercent) / 100);
 
-      // 2. Admin Net Profit check
-      let adminNetProfit = wholesale - supplierCost - commission;
-
-      // 3. Loss Protector: If admin profit < minAdminProfit (৳100)
-      if (adminNetProfit < minAdminProfit) {
-        if (skipLowMargin) {
-          return; // Skip this product to protect admin from low profit
-        } else {
-          // Adjust wholesale price to guarantee ৳100 profit
-          wholesale = supplierCost + minAdminProfit + commission;
-          adminNetProfit = minAdminProfit;
-        }
-      }
-
+      // 2. Extra Retail Margin
       const calculatedExtra = Math.round((wholesale * extraPercent) / 100);
       const extraProfit = Math.max(minFloor, calculatedExtra);
       const suggested = wholesale + extraProfit;
@@ -579,9 +561,9 @@
       const desc = String(item.description || item.short_description || item.details || "").replace(/<[^>]*>?/gm, "").slice(0, 600);
       const assignedCat = autoDetectCategory(name, desc);
 
-      if (!allImgs[0]) return;
-      if (chosenCat !== "ALL" && assignedCat !== chosenCat) return;
-      if (existingSkus.has(sku.toLowerCase()) || existingNames.has(name.toLowerCase())) return;
+      if (!allImgs[0]) return; // skips only if no image found
+      if (chosenCat !== "ALL" && assignedCat !== chosenCat) return; // category filter
+      if (existingSkus.has(sku.toLowerCase()) || existingNames.has(name.toLowerCase())) return; // no duplicates
 
       mapped.push({
         selected: true,
@@ -592,7 +574,6 @@
         supplier_price: supplierCost,
         suggested_price: suggested,
         commission: commission,
-        admin_net: adminNetProfit,
         stock: Number(item.stock ?? item.quantity ?? item.stock_quantity ?? 20),
         image_url: allImgs[0],
         images: allImgs,
@@ -604,6 +585,31 @@
     return mapped;
   }
 
+  // Render Badges dynamically for preview card
+  function renderCardBadgesHtml(p) {
+    const wholesale = Number(p.reseller_price || 0);
+    const supCost = Number(p.supplier_price || 0);
+    const comm = Number(p.commission || 0);
+    const suggested = Number(p.suggested_price || 0);
+
+    const adminNet = wholesale - supCost - comm;
+    const resExtra = Math.max(0, suggested - wholesale);
+    const resTotal = comm + resExtra;
+    const isLowProfit = supCost > 0 && adminNet < 100;
+
+    return `
+      <span class="font-bold px-2.5 py-1 rounded-lg text-[10px] ${
+        isLowProfit ? "bg-amber-950/60 text-amber-300 border border-amber-400/50" : "bg-emerald-950/60 text-emerald-300 border border-emerald-400/40"
+      }">
+        ${isLowProfit ? "⚠️" : "💰"} আমার নিট লাভ: +৳${adminNet} ${isLowProfit ? "(৳১০০-এর কম!)" : ""}
+      </span>
+      <span class="text-teal-300 font-bold bg-black/40 px-2.5 py-1 rounded-lg border border-white/10 text-[10px]">
+        🎁 রিসেলার মোট আয়: +৳${resTotal} (কমিশন ৳${comm} + বিক্রয় ৳${resExtra})
+      </span>
+    `;
+  }
+
+  // Render Sync Preview with INLINE EDITABLE INPUTS
   function renderSyncPreview() {
     const area = document.getElementById("sync-preview-area");
     const list = document.getElementById("sync-preview-list");
@@ -612,34 +618,75 @@
 
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)} • আপনার নিট লাভ ন্যূনতম ৳১০০ সুরক্ষিত রাখা হয়েছে`;
+      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)} • ইনপুট বক্সে সরাসরি টাইপ করে দাম ও লাভ কাস্টমাইজ করতে পারবেন`;
     }
 
     if (fetchedSyncProducts.length === 0) {
       area.classList.add("hidden");
-      window.showToast("এই ফিল্টারে কোনো লাভজনক নতুন প্রোডাক্ট পাওয়া যায়নি (যেগুলোর নিট লাভ ৳১০০ বা তার বেশি)!", "error");
+      window.showToast("এই ফিল্টারে কোনো নতুন প্রোডাক্ট পাওয়া যায়নি!", "error");
       return;
     }
 
     area.classList.remove("hidden");
     list.innerHTML = fetchedSyncProducts.map((p, i) => `
-      <label class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" data-sync-idx="${i}" ${p.selected ? "checked" : ""} class="sync-item-cb accent-emerald-500 mt-1" />
-        <img src="${escapeHtml(p.image_url)}" class="w-11 h-11 rounded-lg object-contain bg-[#070b10] p-0.5 shrink-0" />
-        <div class="flex-1 min-w-0 space-y-1">
-          <p class="font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-emerald-400 text-[10px] ml-1">[${escapeHtml(p.category)}]</span></p>
-          <p class="text-[11px] text-slate-300">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল: <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong></p>
-          <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[10px]">
-            <span class="text-amber-300 font-bold bg-amber-950/40 px-2 py-0.5 rounded border border-amber-400/30">💰 আমার নিট লাভ: +৳${p.admin_net}</span>
-            <span class="text-teal-300 font-semibold bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30">🎁 রিসেলার কমিশন: +৳${p.commission}</span>
-            <span class="text-slate-400">🔒 সাপ্লায়ার কেনা: ৳${p.supplier_price}</span>
+      <div class="p-3.5 rounded-2xl bg-white/5 border border-emerald-500/20 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" data-sync-idx="${i}" ${p.selected ? "checked" : ""} class="sync-item-cb accent-emerald-500 w-4 h-4" />
+            <img src="${escapeHtml(p.image_url)}" class="w-10 h-10 rounded-lg object-contain bg-[#070b10] p-0.5 shrink-0" />
+            <div class="min-w-0">
+              <p class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</p>
+              <p class="text-[10px] text-slate-400">SKU: ${escapeHtml(p.sku)} • [${escapeHtml(p.category)}] • 📷 ${p.images.length} ছবি</p>
+            </div>
+          </label>
+          <span class="text-[10px] text-amber-300 font-mono bg-amber-950/40 px-2 py-0.5 rounded border border-amber-400/30 shrink-0">
+            🔒 কেনা দাম: ৳${p.supplier_price}
+          </span>
+        </div>
+
+        <!-- 3 Inline Editable Inputs for Instant Manual Control -->
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <div>
+            <label class="block text-slate-400 text-[10px] mb-0.5">হোলসেল রেট (৳)</label>
+            <input type="number" data-idx="${i}" data-field="reseller_price" value="${p.reseller_price}" class="sync-inline-input w-full px-2.5 py-1.5 rounded-lg bg-[#070b10] border border-emerald-500/30 text-white font-bold outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-slate-400 text-[10px] mb-0.5">কাস্টমার সেল (৳)</label>
+            <input type="number" data-idx="${i}" data-field="suggested_price" value="${p.suggested_price}" class="sync-inline-input w-full px-2.5 py-1.5 rounded-lg bg-[#070b10] border border-emerald-500/30 text-emerald-300 font-bold outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-slate-400 text-[10px] mb-0.5">রিসেলার কমিশন (৳)</label>
+            <input type="number" data-idx="${i}" data-field="commission" value="${p.commission}" class="sync-inline-input w-full px-2.5 py-1.5 rounded-lg bg-[#070b10] border border-emerald-500/30 text-teal-300 font-bold outline-none focus:border-emerald-400" />
           </div>
         </div>
-      </label>
+
+        <!-- Live Dynamic Profit Badges -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1" id="sync-badges-${i}">
+          ${renderCardBadgesHtml(p)}
+        </div>
+      </div>
     `).join("");
 
+    // Checkbox Listeners
     list.querySelectorAll(".sync-item-cb").forEach((cb) => {
       cb.addEventListener("change", () => { fetchedSyncProducts[cb.getAttribute("data-sync-idx")].selected = cb.checked; });
+    });
+
+    // Real-Time Inline Input Listeners (Smooth manual typing without freezing)
+    list.querySelectorAll(".sync-inline-input").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const idx = Number(e.target.getAttribute("data-idx"));
+        const field = e.target.getAttribute("data-field");
+        const val = Number(e.target.value || 0);
+
+        if (fetchedSyncProducts[idx]) {
+          fetchedSyncProducts[idx][field] = val;
+          const badgeBox = document.getElementById(`sync-badges-${idx}`);
+          if (badgeBox) {
+            badgeBox.innerHTML = renderCardBadgesHtml(fetchedSyncProducts[idx]);
+          }
+        }
+      });
     });
   }
 
@@ -682,9 +729,9 @@
       fetchedSyncProducts = mapAndPriceProducts(allFetchedRaw, url);
       renderSyncPreview();
       if (fetchedSyncProducts.length > 0) {
-        window.showToast(`${fetchedSyncProducts.length}টি লাভজনক ইউনিক প্রোডাক্ট লোড হয়েছে!`);
+        window.showToast(`${fetchedSyncProducts.length}টি নতুন প্রোডাক্ট প্রিভিউ লোড হয়েছে!`);
       } else {
-        window.showToast("কোনো প্রোডাক্ট পাওয়া যায়নি যার নিট লাভ ৳১০০ বা তার বেশি।", "error");
+        window.showToast("এই পেজে নতুন কোনো প্রোডাক্ট নেই (অথবা ফিল্টারের সাথে মিলেনি)।", "error");
       }
     } catch (err) {
       window.showToast("সমস্যা: " + err.message, "error");
@@ -759,7 +806,7 @@
             <button onclick="window.processWithdrawal(${w.id}, 'paid')" class="px-3.5 py-1.5 rounded-xl brand-btn text-white font-bold cursor-pointer">
               ✅ Approve & Pay
             </button>
-            <button onclick="window.processWithdrawal(${w.id}, 'rejected')" class="px-3 py-1.5 rounded-xl bg-red-600/30 hover:bg-red-600/50 text-red-200 font-bold cursor-pointer">
+            <button onclick="window.processWithdrawal(${w.id}, 'rejected')" class="px-3.5 py-1.5 rounded-xl bg-red-600/30 hover:bg-red-600/50 text-red-200 font-bold cursor-pointer">
               Reject
             </button>
           ` : ""}
@@ -926,7 +973,7 @@
       saveSupplierVault(true);
     });
 
-    ["sync-url", "sync-key-1", "sync-key-2", "sync-min-admin-profit", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range", "sync-skip-low-margin"].forEach((id) => {
+    ["sync-url", "sync-key-1", "sync-key-2", "sync-min-admin-profit", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", () => saveSupplierVault(true));
     });
 
@@ -937,11 +984,12 @@
     });
 
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
+      // Collect checked items with their latest edited input values
       const toImport = fetchedSyncProducts
         .filter((p) => p.selected && p.image_url)
-        .map(({ selected, admin_net, ...dbFields }) => dbFields);
+        .map(({ selected, ...dbFields }) => dbFields);
 
-      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি লাভজনক প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
+      if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি বৈধ প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
       const sb = getSupabase();
       if (!sb) { window.showToast("Supabase কানেক্ট নেই!", "error"); return; }
 
@@ -952,7 +1000,7 @@
 
       if (error) { window.showToast("ইমপোর্ট সমস্যা: " + error.message, "error"); return; }
       products = [...(data || toImport), ...products];
-      window.showToast(`অভিনন্দন! ${toImport.length}টি লাভজনক প্রোডাক্ট লাইভ হয়েছে!`);
+      window.showToast(`অভিনন্দন! ${toImport.length}টি প্রোডাক্ট আপনার কাস্টম দামে লাইভ হয়েছে!`);
       document.getElementById("sync-preview-area").classList.add("hidden");
       renderProducts(); renderOverview(); window.switchTab("products");
     });

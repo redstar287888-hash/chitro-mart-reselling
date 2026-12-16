@@ -14,48 +14,46 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-[#070312] text-slate-100">
+<body class="min-h-screen flex flex-col bg-[#070312] text-slate-100 pb-20 md:pb-0">
 
   <!-- Top Utility Bar -->
-  <div class="bg-[#0d061f] border-b border-purple-500/20 text-[11px] sm:text-xs text-slate-300 py-2 px-4">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2 font-medium text-purple-200">
+  <div class="bg-[#0d061f] border-b border-purple-500/20 text-[11px] sm:text-xs text-slate-300 py-1.5 px-4">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 font-medium text-purple-200 truncate">
         <span>👑</span>
-        <span>Trusted Reselling Platform in Bangladesh</span>
+        <span class="truncate">Trusted Reselling Platform in Bangladesh</span>
       </div>
       <div class="hidden md:flex items-center gap-5 text-slate-300">
         <span>🚚 Fast Delivery</span>
         <span>🛡️ Secure Payment</span>
         <span>🎧 24/7 Support</span>
       </div>
-      <div class="flex items-center gap-3 text-purple-300">
-        <a href="#contact" class="hover:text-white transition">Facebook</a>
-        <a href="#contact" class="hover:text-white transition">YouTube</a>
-        <a href="#contact" class="hover:text-white transition">Telegram</a>
+      <div class="flex items-center gap-3 text-purple-300 shrink-0">
+        <a href="https://wa.me/8801767068529" target="_blank" class="hover:text-white transition">WhatsApp</a>
       </div>
     </div>
   </div>
 
-  <!-- Main Header -->
+  <!-- Main Sticky Header -->
   <header class="sticky top-0 z-40 bg-[#080414]/95 backdrop-blur-md border-b border-purple-500/20">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
       <!-- Brand Logo -->
-      <a href="/index.html" class="flex items-center gap-2.5 shrink-0">
-        <img src="/favicon.png" alt="CMR Logo" class="w-11 h-11 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
+      <a href="/index.html" class="flex items-center gap-2 shrink-0">
+        <img src="/favicon.png" alt="CMR Logo" class="w-9 h-9 sm:w-11 sm:h-11 object-contain drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]" />
         <div class="leading-tight">
-          <div class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+          <div class="text-base sm:text-xl font-extrabold tracking-tight text-white">
             Chitro <span class="text-green-400">Mart</span>
           </div>
-          <div class="text-[10px] tracking-[0.25em] uppercase text-slate-400">Reselling</div>
+          <div class="text-[9px] sm:text-[10px] tracking-[0.24em] uppercase text-slate-400">Reselling</div>
         </div>
       </a>
 
-      <!-- Search Bar -->
+      <!-- Desktop Search Bar -->
       <form id="search-form" class="hidden md:flex flex-1 max-w-xl bg-white rounded-full overflow-hidden p-1 shadow-lg">
         <input
           id="search-input"
           type="text"
-          placeholder="Search for products, SKU or category..."
+          placeholder="Search products, SKU or category..."
           class="flex-1 px-4 py-1.5 text-sm text-slate-800 outline-none bg-transparent"
         />
         <button type="submit" class="px-5 py-1.5 rounded-full purple-gradient-btn text-white text-sm font-semibold cursor-pointer">
@@ -63,141 +61,317 @@
         </button>
       </form>
 
-      <!-- Right Actions -->
+      <!-- Right Actions (Auth + Cart + Mobile Toggle) -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <a href="#products-section" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-purple-500/60 hover:bg-purple-600/20 text-xs sm:text-sm font-semibold text-purple-200 transition">
-          <span>👥</span><span>Start Reselling</span>
-        </a>
-        <a href="https://wa.me/8801767068529" target="_blank" class="px-4 py-2 rounded-full purple-gradient-btn text-white text-xs sm:text-sm font-semibold transition">
-          Support
+        <div id="nav-auth-area" class="flex items-center gap-2">
+          <a href="/dashboard.html?tab=register" class="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-purple-500/60 hover:bg-purple-600/20 text-xs font-semibold text-purple-200 transition">
+            <span>👥</span><span>Become a Reseller</span>
+          </a>
+          <a href="/dashboard.html" class="px-3.5 py-1.5 sm:py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-xs sm:text-sm font-semibold text-white transition">
+            Login
+          </a>
+        </div>
+
+        <!-- Desktop & Mobile Cart Button -->
+        <button id="cart-btn" type="button" class="relative p-2 sm:p-2.5 rounded-full bg-purple-950/60 border border-purple-500/40 hover:border-purple-400 text-white cursor-pointer">
+          <span class="text-sm sm:text-base">🛒</span>
+          <span id="cart-count" class="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-purple-500 text-[10px] sm:text-[11px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Mobile Hamburger -->
+        <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm">☰</button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Bar (Always visible on Mobile) -->
+    <div class="md:hidden px-3 pb-2.5">
+      <form id="mobile-search-form" class="flex bg-white rounded-full overflow-hidden p-0.5 shadow">
+        <input
+          id="mobile-search-input"
+          type="text"
+          placeholder="প্রোডাক্ট বা কোড দিয়ে খুঁজুন..."
+          class="flex-1 px-3.5 py-1.5 text-xs text-slate-800 outline-none bg-transparent"
+        />
+        <button type="submit" class="px-4 py-1.5 rounded-full purple-gradient-btn text-white text-xs font-bold">
+          🔍
+        </button>
+      </form>
+    </div>
+
+    <!-- Desktop Navigation Bar -->
+    <nav class="hidden md:block border-t border-purple-500/15 bg-[#0c061c]/90">
+      <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
+        <div class="relative">
+          <button id="categories-dropdown-btn" type="button" class="px-4 py-2 rounded-xl purple-gradient-btn text-white text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer">
+            <span>☰</span><span>All Categories</span><span>▾</span>
+          </button>
+          <div id="categories-dropdown-menu" class="hidden absolute left-0 mt-2 w-60 rounded-xl glass-panel shadow-2xl overflow-hidden z-50"></div>
+        </div>
+
+        <div class="flex items-center gap-6 text-sm font-medium text-slate-300">
+          <a href="/index.html" class="text-purple-400 font-semibold border-b-2 border-purple-500 pb-0.5">Home</a>
+          <a href="#products-section" class="hover:text-purple-300 transition">Products</a>
+          <a href="#products-section" onclick="window.toggleOffersFilter()" class="hover:text-purple-300 transition cursor-pointer">Offers</a>
+          <a href="#reseller-zone" class="hover:text-purple-300 transition">Reseller Zone</a>
+          <a href="#rewards" class="hover:text-purple-300 transition">Rewards</a>
+          <a href="#contact" class="hover:text-purple-300 transition">Contact</a>
+        </div>
+
+        <a href="/dashboard.html" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+          👤 My Profile / Dashboard
         </a>
       </div>
+    </nav>
+
+    <!-- Mobile Slide-Down Drawer Menu -->
+    <div id="mobile-menu" class="hidden md:hidden px-4 pb-4 space-y-2.5 border-t border-purple-500/20 pt-3 bg-[#0c061c]">
+      <div id="mobile-auth-area" class="pb-2 border-b border-purple-500/15 flex items-center gap-2">
+        <a href="/dashboard.html" class="flex-1 text-center py-2 rounded-xl purple-gradient-btn text-white text-xs font-bold">Login</a>
+        <a href="/dashboard.html?tab=register" class="flex-1 text-center py-2 rounded-xl border border-purple-500/50 text-purple-200 text-xs font-bold">Sign Up</a>
+      </div>
+      <a href="#products-section" class="block text-xs text-slate-200 py-1">📦 All Wholesale Products</a>
+      <a href="#categories-section" class="block text-xs text-slate-200 py-1">🗂️ Categories</a>
+      <a href="#reseller-zone" class="block text-xs text-slate-200 py-1">📖 How Reselling Works</a>
+      <a href="https://wa.me/8801767068529" target="_blank" class="block text-xs text-emerald-400 font-semibold py-1">💬 WhatsApp Support</a>
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-6 sm:space-y-8">
 
     <!-- Hero Banner -->
-    <section class="hero-card rounded-3xl p-6 sm:p-10 relative overflow-hidden">
-      <div class="grid md:grid-cols-12 gap-8 items-center relative z-10">
-        <div class="md:col-span-7 space-y-4">
-          <p class="text-xs font-bold tracking-[0.28em] text-purple-300 uppercase">CHITRO MART RESELLING</p>
-          <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight text-white">
+    <section class="hero-card rounded-2xl sm:rounded-3xl p-5 sm:p-10 relative overflow-hidden">
+      <div class="grid md:grid-cols-12 gap-6 sm:gap-8 items-center relative z-10">
+        <div class="md:col-span-7 space-y-3 sm:space-y-4 text-center md:text-left">
+          <p class="text-[10px] sm:text-xs font-bold tracking-[0.26em] text-purple-300 uppercase">CHITRO MART RESELLING</p>
+          <h1 class="text-2xl sm:text-5xl font-extrabold leading-tight text-white">
             Start <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400">Reselling</span><br />
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-300">Grow</span> Your Business
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-purple-400">Grow</span> Your Business
           </h1>
-          <p class="text-sm sm:text-base text-slate-300">
+          <p class="text-xs sm:text-base text-slate-300">
             Buy at Wholesale Price • Sell at Your Profit • Grow Together
           </p>
-          <div class="pt-2 flex flex-wrap gap-3">
-            <a href="#products-section" class="px-6 py-3 rounded-full purple-gradient-btn text-white font-bold text-sm inline-flex items-center gap-2">
-              <span>🚀</span><span>Browse Products →</span>
+          <div class="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5 sm:gap-3">
+            <a href="/dashboard.html?tab=register" class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full purple-gradient-btn text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2">
+              <span>🚀</span><span>Join as a Reseller →</span>
+            </a>
+            <a href="#products-section" class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/5 hover:bg-white/10 border border-purple-400/30 text-white font-semibold text-xs sm:text-sm">
+              Browse Products
             </a>
           </div>
         </div>
 
-        <div class="md:col-span-5 flex items-center justify-center">
+        <div class="md:col-span-5 hidden sm:flex items-center justify-center">
           <div class="w-full max-w-sm rounded-2xl bg-gradient-to-br from-purple-900/50 to-black/70 border border-purple-500/40 p-6 text-center shadow-2xl">
-            <div class="w-20 h-20 mx-auto rounded-2xl purple-gradient-btn flex items-center justify-center text-4xl mb-4">🛍️</div>
+            <img src="/favicon.png" alt="CMR" class="w-20 h-20 mx-auto object-contain mb-3 drop-shadow-[0_0_20px_rgba(34,197,94,0.45)]" />
             <h2 class="text-2xl font-extrabold italic text-white">Resell • Earn • Grow</h2>
             <p class="text-xs text-purple-200 mt-1">Zero Investment • 64 Districts COD</p>
+            <div class="mt-5 grid grid-cols-3 gap-2 items-end h-16 px-8">
+              <div class="bg-purple-600/60 rounded-t-lg h-7"></div>
+              <div class="bg-purple-500/80 rounded-t-lg h-11"></div>
+              <div class="bg-gradient-to-t from-purple-600 to-green-400 rounded-t-lg h-16"></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 5 Trust Features Bar -->
-    <section class="glass-panel rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-xl">💎</div>
-        <div><p class="text-xs font-bold text-white">Wholesale Price</p><p class="text-[11px] text-slate-400">Best Rate</p></div>
+    <!-- 5 Trust Features (Swipeable on Mobile, Grid on Desktop) -->
+    <section class="glass-panel rounded-2xl p-3 sm:p-4 flex overflow-x-auto no-scrollbar gap-4 lg:grid lg:grid-cols-5">
+      <div class="flex items-center gap-2.5 shrink-0 min-w-[155px]">
+        <div class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-lg">💎</div>
+        <div><p class="text-xs font-bold text-white">Wholesale Price</p><p class="text-[10px] text-slate-400">Best Rate</p></div>
       </div>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-xl">🛡️</div>
-        <div><p class="text-xs font-bold text-white">Secure & Reliable</p><p class="text-[11px] text-slate-400">100% Safe Shopping</p></div>
+      <div class="flex items-center gap-2.5 shrink-0 min-w-[155px]">
+        <div class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-lg">🛡️</div>
+        <div><p class="text-xs font-bold text-white">Secure & Reliable</p><p class="text-[10px] text-slate-400">100% Safe</p></div>
       </div>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-xl">🚚</div>
-        <div><p class="text-xs font-bold text-white">Fast Delivery</p><p class="text-[11px] text-slate-400">Across Bangladesh</p></div>
+      <div class="flex items-center gap-2.5 shrink-0 min-w-[155px]">
+        <div class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-lg">🚚</div>
+        <div><p class="text-xs font-bold text-white">Fast Delivery</p><p class="text-[10px] text-slate-400">64 Districts</p></div>
       </div>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-xl">🎧</div>
-        <div><p class="text-xs font-bold text-white">24/7 Support</p><p class="text-[11px] text-slate-400">Always With You</p></div>
+      <div class="flex items-center gap-2.5 shrink-0 min-w-[155px]">
+        <div class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-lg">🎧</div>
+        <div><p class="text-xs font-bold text-white">24/7 Support</p><p class="text-[10px] text-slate-400">Always With You</p></div>
       </div>
-      <div class="flex items-center gap-3 col-span-2 sm:col-span-1">
-        <div class="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-xl">🎁</div>
-        <div><p class="text-xs font-bold text-white">Special Reseller</p><p class="text-[11px] text-slate-400">Exclusive Offers</p></div>
+      <div class="flex items-center gap-2.5 shrink-0 min-w-[155px]">
+        <div class="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-lg">🎁</div>
+        <div><p class="text-xs font-bold text-white">Reseller Bonus</p><p class="text-[10px] text-slate-400">Special Offers</p></div>
       </div>
     </section>
 
-    <!-- Live Products Section -->
-    <section id="products-section" class="space-y-5 pt-2">
-      <div class="flex flex-wrap items-center justify-between gap-3 glass-panel rounded-2xl p-4">
+    <!-- Shop by Category (Horizontal Swipe on Mobile, 8-Col Grid on Desktop) -->
+    <section id="categories-section" class="space-y-3 sm:space-y-4">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-white">All Wholesale Products</h2>
-          <p id="products-count" class="text-xs text-slate-400">Loading products...</p>
+          <h2 class="text-lg sm:text-2xl font-extrabold text-white">
+            Shop by <span class="text-purple-400">Category</span>
+          </h2>
+          <p class="text-[11px] sm:text-xs text-slate-400">ক্যাটাগরি অনুযায়ী পণ্য বাছাই করুন</p>
+        </div>
+        <button id="view-all-categories-btn" type="button" class="px-3.5 py-1.5 rounded-full border border-purple-500/40 hover:bg-purple-600/20 text-[11px] sm:text-xs font-semibold text-purple-200 cursor-pointer">
+          View All →
+        </button>
+      </div>
+      <div id="category-grid" class="flex overflow-x-auto no-scrollbar gap-2.5 pb-1 lg:grid lg:grid-cols-8 lg:gap-3"></div>
+    </section>
+
+    <!-- Live Products Section (2 Cols on Mobile, 4 Cols on Desktop) -->
+    <section id="products-section" class="space-y-4 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-3 glass-panel rounded-2xl p-3.5 sm:p-4">
+        <div>
+          <h2 id="active-category-label" class="text-base sm:text-xl font-extrabold text-white">All Wholesale Products</h2>
+          <p id="products-count" class="text-[11px] sm:text-xs text-slate-400">Loading products...</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="offers-only-btn" type="button" class="px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/40 text-xs font-semibold text-purple-200 cursor-pointer">
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <button id="offers-only-btn" type="button" class="px-3 py-1.5 sm:py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/40 text-xs font-semibold text-purple-200 cursor-pointer">
             🔥 Hot Offers
           </button>
-          <select id="sort-select" class="px-3 py-2 rounded-xl bg-[#140b2b] border border-purple-500/30 text-xs text-white outline-none">
+          <select id="sort-select" class="px-3 py-1.5 sm:py-2 rounded-xl bg-[#140b2b] border border-purple-500/30 text-xs text-white outline-none">
             <option value="featured">Sort: Featured</option>
-            <option value="price-low">Wholesale: Low to High</option>
+            <option value="price-low">Price: Low to High</option>
             <option value="profit-high">Highest Profit</option>
           </select>
         </div>
       </div>
 
-      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+      <!-- Mobile 2 Columns | Desktop 4 Columns -->
+      <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5"></div>
     </section>
 
-    <!-- How It Works -->
-    <section class="grid md:grid-cols-3 gap-5 pt-4">
-      <div class="glass-panel rounded-2xl p-5">
+    <!-- Reseller Zone / How It Works -->
+    <section id="reseller-zone" class="grid md:grid-cols-3 gap-3 sm:gap-5 pt-2">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5">
         <span class="text-2xl">1️⃣</span>
-        <h3 class="text-base font-bold text-white mt-2">ছবি ও বিবরণ নিন</h3>
-        <p class="text-xs text-slate-400 mt-1">প্রোডাক্টের বিবরণ নিয়ে ফেসবুক, হোয়াটসঅ্যাপ বা ইনস্টাগ্রামে পোস্ট করুন।</p>
+        <h3 class="text-sm sm:text-base font-bold text-white mt-2">ছবি ও ডিটেইলস নিন</h3>
+        <p class="text-xs text-slate-400 mt-1">১ ক্লিকে ছবি ডাউনলোড ও বিবরণ কপি করে ফেসবুক, ইনস্টাগ্রাম বা হোয়াটসঅ্যাপে পোস্ট করুন।</p>
       </div>
-      <div class="glass-panel rounded-2xl p-5">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5">
         <span class="text-2xl">2️⃣</span>
-        <h3 class="text-base font-bold text-white mt-2">নিজের লাভে অর্ডার দিন</h3>
+        <h3 class="text-sm sm:text-base font-bold text-white mt-2">নিজের লাভ রেখে অর্ডার দিন</h3>
         <p class="text-xs text-slate-400 mt-1">কাস্টমারের অর্ডার কনফার্ম করে আপনার বিক্রয়মূল্য বসিয়ে সাইটে সাবমিট করুন।</p>
       </div>
-      <div class="glass-panel rounded-2xl p-5">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5" id="rewards">
         <span class="text-2xl">3️⃣</span>
-        <h3 class="text-base font-bold text-white mt-2">বিকাশ/নগদে প্রফিট নিন</h3>
-        <p class="text-xs text-slate-400 mt-1">ডেলিভারি সম্পন্ন হলেই আপনার নিট লাভের টাকা বিকাশ বা নগদে পেয়ে যান।</p>
+        <h3 class="text-sm sm:text-base font-bold text-white mt-2">বিকাশ/নগদে পেমেন্ট নিন</h3>
+        <p class="text-xs text-slate-400 mt-1">ডেলিভারি সম্পন্ন হলেই আপনার ড্যাশবোর্ডে লাভ জমা হবে এবং বিকাশ/নগদে তুলে নিতে পারবেন।</p>
       </div>
+    </section>
+
+    <!-- Bottom Purple CTA Banner -->
+    <section class="cta-purple-banner rounded-2xl sm:rounded-3xl p-5 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">🤝</div>
+        <div>
+          <h2 class="text-lg sm:text-2xl font-extrabold text-white">Become a Reseller Today!</h2>
+          <p class="text-xs sm:text-sm text-purple-100">Get Exclusive Benefits, Higher Profit & Dedicated Support</p>
+        </div>
+      </div>
+      <a href="/dashboard.html?tab=register" class="px-6 py-2.5 sm:py-3 rounded-full bg-white text-purple-900 hover:bg-purple-100 font-extrabold text-xs sm:text-sm shadow-xl shrink-0 transition">
+        Join Now →
+      </a>
     </section>
 
   </main>
 
   <!-- Footer -->
-  <footer id="contact" class="border-t border-purple-500/20 bg-[#05020c] mt-10 py-8 px-4">
+  <footer id="contact" class="border-t border-purple-500/20 bg-[#05020c] mt-8 py-8 px-4">
     <div class="max-w-7xl mx-auto grid sm:grid-cols-3 gap-6 text-xs text-slate-400">
       <div>
-        <h3 class="text-base font-extrabold text-white">Chitro Mart <span class="text-purple-400">Reselling</span></h3>
-        <p class="mt-2 leading-relaxed">বাংলাদেশের বিশ্বস্ত অনলাইন রিসেলিং প্ল্যাটফর্ম। বিনা পুঁজিতে আপনার নিজের ব্যবসা পরিচালনা করুন।</p>
+        <h3 class="text-base font-extrabold text-white">Chitro Mart <span class="text-green-400">Reselling</span></h3>
+        <p class="mt-2 leading-relaxed">বাংলাদেশের বিশ্বস্ত অনলাইন রিসেলিং প্ল্যাটফর্ম। বিনা পুঁজিতে আপনার নিজের অনলাইন ব্যবসা গড়ে তুলুন।</p>
       </div>
       <div>
-        <h4 class="font-bold text-white mb-2">যোগাযোগ</h4>
+        <h4 class="font-bold text-white mb-2">গুরুত্বপূর্ণ লিংক</h4>
+        <ul class="space-y-1.5">
+          <li><a href="#products-section" class="hover:text-purple-300">All Products</a></li>
+          <li><a href="/dashboard.html" class="hover:text-purple-300">Reseller Login & Profile</a></li>
+          <li><a href="#reseller-zone" class="hover:text-purple-300">How It Works</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white mb-2">সাপোর্ট ও ডেলিভারি</h4>
         <p>WhatsApp: 01767068529</p>
-        <p class="mt-1">ডেলিভারি: ঢাকা ৭০৳ | ঢাকার বাইরে ১২০৳</p>
+        <p class="mt-1">ঢাকার ভেতরে: ৭০৳ | ঢাকার বাইরে: ১২০৳</p>
       </div>
-      <div>
-        <p>© 2026 Chitro Mart Reselling. All rights reserved.</p>
-      </div>
+    </div>
+    <div class="max-w-7xl mx-auto text-center text-[11px] text-slate-500 mt-6 pt-4 border-t border-white/5">
+      © 2026 Chitro Mart Reselling. All rights reserved.
     </div>
   </footer>
 
+  <!-- Sticky Mobile Bottom App Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0d061f]/95 backdrop-blur-lg border-t border-purple-500/30 px-2 py-1.5 grid grid-cols-5 text-center text-[10px] font-medium text-slate-300">
+    <a href="/index.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-purple-300">
+      <span class="text-base">🏠</span><span>Home</span>
+    </a>
+    <a href="#categories-section" class="flex flex-col items-center justify-center gap-0.5 py-1 hover:text-white">
+      <span class="text-base">🗂️</span><span>Category</span>
+    </a>
+    <button type="button" onclick="window.toggleOffersFilter()" class="flex flex-col items-center justify-center gap-0.5 py-1 hover:text-white">
+      <span class="text-base">🔥</span><span>Offers</span>
+    </button>
+    <button type="button" id="mobile-cart-btn" class="relative flex flex-col items-center justify-center gap-0.5 py-1 hover:text-white">
+      <span class="text-base">🛒</span><span>Cart</span>
+      <span id="mobile-cart-count" class="absolute top-0 right-3 w-4 h-4 rounded-full bg-purple-500 text-[9px] font-bold text-white flex items-center justify-center">0</span>
+    </button>
+    <a href="/dashboard.html" id="mobile-profile-link" class="flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-300">
+      <span class="text-base">👤</span><span>Profile</span>
+    </a>
+  </nav>
+
+  <!-- Slide-Over Cart Drawer -->
+  <div id="cart-backdrop" class="hidden fixed inset-0 bg-black/70 z-50"></div>
+  <aside id="cart-drawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-[#0f0722] border-l border-purple-500/30 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-purple-500/20 flex items-center justify-between">
+      <h3 class="font-bold text-white">🛒 Reseller Cart</h3>
+      <button id="close-cart-btn" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    <div class="p-4 border-t border-purple-500/20 space-y-2 bg-[#0a0418]">
+      <div class="flex justify-between text-sm">
+        <span class="text-slate-400">Total Wholesale:</span>
+        <span id="cart-total-wholesale" class="font-bold text-white">৳0</span>
+      </div>
+      <p class="text-[11px] text-slate-400">প্রতিটি প্রোডাক্টের পাশে "অর্ডার করুন" বাটনে ক্লিক করে অর্ডার সাবমিট করুন।</p>
+    </div>
+  </aside>
+
+  <!-- Product Quick View Modal -->
+  <div id="quickview-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-purple-500/20 pb-2.5">
+        <span id="qv-sku" class="text-xs font-mono text-purple-300">SKU</span>
+        <button id="close-quickview-modal" class="text-slate-400 hover:text-white text-xl cursor-pointer">✕</button>
+      </div>
+      <div class="bg-[#1a1035] rounded-xl h-56 flex items-center justify-center p-4">
+        <img id="qv-img" src="" alt="Product" class="max-h-full max-w-full object-contain" />
+      </div>
+      <div>
+        <span id="qv-category" class="text-[11px] text-purple-400 font-semibold"></span>
+        <h3 id="qv-title" class="text-lg font-extrabold text-white mt-0.5"></h3>
+        <p id="qv-stock" class="text-xs text-emerald-400 font-semibold mt-1"></p>
+      </div>
+      <div class="p-3 rounded-xl bg-purple-950/50 border border-purple-500/30 grid grid-cols-3 gap-2 text-center text-xs">
+        <div><span class="text-slate-400 block text-[10px]">Wholesale</span><strong id="qv-wholesale" class="text-white text-sm">৳0</strong></div>
+        <div><span class="text-slate-400 block text-[10px]">Suggested</span><strong id="qv-suggested" class="text-purple-300 text-sm">৳0</strong></div>
+        <div><span class="text-slate-400 block text-[10px]">Est. Profit</span><strong id="qv-profit" class="text-emerald-400 text-sm">+৳0</strong></div>
+      </div>
+      <p id="qv-desc" class="text-xs text-slate-300 leading-relaxed whitespace-pre-line"></p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="qv-download-btn" type="button" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-purple-500/30 text-xs font-semibold text-white">⬇️ ছবি সেভ</button>
+        <button id="qv-copy-btn" type="button" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-purple-500/30 text-xs font-semibold text-white">📋 কপি টেক্সট</button>
+      </div>
+      <button id="qv-order-btn" type="button" class="w-full py-3 rounded-xl purple-gradient-btn text-white font-bold text-sm">Order Now →</button>
+    </div>
+  </div>
+
   <!-- Reseller Order Modal with Live Profit Calculator -->
-  <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+  <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between border-b border-purple-500/20 pb-3">
         <div>
-          <h3 class="text-lg font-extrabold text-white">📦 রিসেলার অর্ডার ফর্ম</h3>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">📦 রিসেলার অর্ডার ফর্ম</h3>
           <p id="order-product-name" class="text-xs font-semibold text-purple-300 mt-0.5"></p>
           <p id="order-product-sku" class="text-[11px] text-slate-400"></p>
         </div>
@@ -207,7 +381,7 @@
       <form id="order-form" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-slate-300 mb-1">পরিমাণ (Quantity)</label>
+            <label class="block text-slate-300 mb-1">পরিমাণ (Qty)</label>
             <input id="order-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
           </div>
           <div>
@@ -258,6 +432,11 @@
           <textarea id="order-customer-address" rows="2" required placeholder="বাসা নং, রোড, থানা ও জেলা..." class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none"></textarea>
         </div>
 
+        <div>
+          <label class="block text-slate-300 mb-1">নোট (সাইজ / কালার)</label>
+          <input id="order-note" type="text" placeholder="যেমন: কালার কালো, সাইজ L" class="w-full px-3 py-2 rounded-xl bg-[#0a0518] border border-purple-500/30 text-white outline-none" />
+        </div>
+
         <button id="order-submit-btn" type="submit" class="w-full py-3 rounded-xl purple-gradient-btn text-white font-bold text-sm cursor-pointer">
           ✅ অর্ডার কনফার্ম করুন
         </button>
@@ -265,7 +444,7 @@
     </div>
   </div>
 
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+  <div id="toast-container" class="fixed bottom-16 md:bottom-4 right-4 z-50 space-y-2"></div>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

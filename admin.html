@@ -51,7 +51,7 @@
         <img src="/favicon.png" alt="CMR" class="w-8 h-8 object-contain" />
         <span class="font-bold text-white text-sm">CMR Master Admin</span>
       </div>
-      <button id="mobile-admin-toggle" class="p-2 rounded-lg bg-white/5 text-emerald-300">☰</button>
+      <button id="mobile-admin-toggle" type="button" class="p-2 rounded-lg bg-white/5 text-emerald-300">☰</button>
     </header>
 
     <aside id="admin-sidebar" class="hidden md:flex flex-col w-64 bg-[#0a1018] border-r border-emerald-500/20 p-4 shrink-0 min-h-screen z-40 fixed md:static inset-y-0 left-0">
@@ -69,24 +69,24 @@
       </div>
 
       <nav class="mt-5 flex-1 space-y-1 text-xs font-medium">
-        <button data-tab="overview" class="admin-tab-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <button data-tab="overview" type="button" class="admin-tab-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
           <span>📊</span><span>Overview Dashboard</span>
         </button>
-        <button data-tab="orders" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <button data-tab="orders" type="button" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
           <div class="flex items-center gap-3"><span>📦</span><span>Manage Orders</span></div>
           <span id="badge-pending-orders" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-black">0</span>
         </button>
-        <button data-tab="products" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <button data-tab="products" type="button" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
           <span>🛍️</span><span>Products & Stock</span>
         </button>
-        <button data-tab="sync" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-300 hover:bg-emerald-500/10 border border-emerald-500/20 transition text-left cursor-pointer">
+        <button data-tab="sync" type="button" class="admin-tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-300 hover:bg-emerald-500/10 border border-emerald-500/20 transition text-left cursor-pointer">
           <span>⚡</span><span>Multi-Supplier Sync</span>
         </button>
-        <button data-tab="resellers" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <button data-tab="resellers" type="button" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
           <div class="flex items-center gap-3"><span>🛡️</span><span>Resellers & Verify</span></div>
           <span id="badge-pending-verifications" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-black">0</span>
         </button>
-        <button data-tab="withdrawals" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
+        <button data-tab="withdrawals" type="button" class="admin-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 border border-transparent transition text-left cursor-pointer">
           <div class="flex items-center gap-3"><span>💳</span><span>Payout Requests</span></div>
           <span id="badge-pending-payouts" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-black">0</span>
         </button>
@@ -96,7 +96,7 @@
         <a href="/index.html" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-emerald-300 transition">
           <span>🏪</span><span>Back to Main Shop</span>
         </a>
-        <button id="admin-lock-btn" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-xs text-red-200 cursor-pointer">
+        <button id="admin-lock-btn" type="button" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-500/30 text-xs text-red-200 cursor-pointer">
           <span>🔒</span><span>Lock Panel</span>
         </button>
       </div>
@@ -109,17 +109,18 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-xl sm:text-2xl font-black text-white">Executive Business Overview</h1>
-            <p class="text-xs text-slate-400">আপনার নিট লাভ, রিসেলার ওয়ালেট এবং অর্ডারের লাইভ অবস্থা</p>
+            <p class="text-xs text-slate-400">আপনার নিট লাভ, রিসেলার ওয়ালেট, ভিজিটর এবং অর্ডারের লাইভ অবস্থা</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="window.switchTab('sync')" class="px-4 py-2 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs font-bold text-emerald-300 cursor-pointer">⚡ API Sync</button>
-            <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট</button>
+            <button type="button" onclick="window.switchTab('sync')" class="px-4 py-2 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs font-bold text-emerald-300 cursor-pointer">⚡ API Sync</button>
+            <button type="button" onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট</button>
           </div>
         </div>
 
         <div id="overview-pending-verify-alert" class="hidden rounded-2xl p-4 bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2"></div>
         <div id="overview-pending-payout-alert" class="hidden rounded-2xl p-4 bg-emerald-950/40 border border-emerald-400/40 text-emerald-200 text-xs flex flex-wrap items-center justify-between gap-2"></div>
 
+        <!-- Row 1: Business & Profit Stats -->
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div class="glass-panel rounded-2xl p-4">
             <span class="text-slate-400 text-xs block mb-1">📦 মোট অর্ডার</span>
@@ -148,10 +149,39 @@
           </div>
         </div>
 
+        <!-- Row 2: Smart Visitors & Resellers Live Analytics -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="glass-panel rounded-2xl p-4 border border-cyan-500/25">
+            <span class="text-cyan-300 text-xs block mb-1">🌐 মোট ভিজিট</span>
+            <div id="stat-total-visits" class="text-2xl font-extrabold text-cyan-300">0</div>
+            <span id="stat-today-visits-sub" class="text-[11px] text-slate-400 mt-1 block">আজ: ০ জন</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-4 border border-blue-500/25">
+            <span class="text-blue-300 text-xs block mb-1">🔑 আজকের লগইন</span>
+            <div id="stat-today-login" class="text-2xl font-extrabold text-blue-300">0</div>
+            <span class="text-[11px] text-slate-400 mt-1 block">আজ লগইন করেছে</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-4 border border-emerald-500/25">
+            <span class="text-slate-300 text-xs block mb-1">👥 মোট অ্যাকাউন্ট</span>
+            <div id="stat-total-users" class="text-2xl font-extrabold text-white">0</div>
+            <span class="text-[11px] text-emerald-400 mt-1 block">ভেরিফায়েড: <strong id="stat-verified-users">0</strong> জন</span>
+          </div>
+          <div onclick="window.switchTab('resellers')" class="glass-panel rounded-2xl p-4 border border-amber-500/35 cursor-pointer hover:bg-white/5 transition">
+            <span class="text-amber-300 text-xs font-bold block mb-1">🛡️ ভেরিফাই বাকি</span>
+            <div id="stat-pending-verify" class="text-2xl font-extrabold text-amber-400">0</div>
+            <span class="text-[11px] text-amber-300/80 mt-1 block">যাচাই করতে ক্লিক →</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-4 border border-purple-500/25 col-span-2 lg:col-span-1">
+            <span class="text-purple-300 text-xs block mb-1">🆕 নতুন অ্যাকাউন্ট</span>
+            <div id="stat-new-users" class="text-2xl font-extrabold text-purple-300">0</div>
+            <span class="text-[11px] text-slate-400 mt-1 block">গত ২৪ ঘণ্টায় খুলেছে</span>
+          </div>
+        </div>
+
         <div class="glass-panel rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-white">সর্বশেষ অর্ডারসমূহ</h3>
-            <button onclick="window.switchTab('orders')" class="text-xs text-emerald-400 hover:underline">সবগুলো দেখুন →</button>
+            <button type="button" onclick="window.switchTab('orders')" class="text-xs text-emerald-400 hover:underline cursor-pointer">সবগুলো দেখুন →</button>
           </div>
           <div id="overview-recent-orders" class="space-y-2 text-xs"></div>
         </div>
@@ -188,7 +218,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input id="admin-product-search" type="text" placeholder="🔍 নাম বা SKU দিয়ে খুঁজুন..." class="px-3 py-2 rounded-xl bg-[#0e1520] border border-emerald-500/25 text-xs text-white outline-none w-52 sm:w-64" />
-            <button onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট</button>
+            <button type="button" onclick="window.openAddProductModal()" class="px-4 py-2 rounded-xl brand-btn text-xs font-bold text-white cursor-pointer">+ নতুন প্রোডাক্ট</button>
           </div>
         </div>
 
@@ -213,13 +243,12 @@
               <input id="bulk-profit-val" type="number" value="100" class="w-16 px-2 py-1 rounded bg-black text-emerald-300 font-bold text-xs outline-none" />
               <button id="bulk-profit-adjust-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">± পরিবর্তন</button>
             </div>
-            <!-- নতুন কমিশন আপডেট বাটন -->
-<div class="flex items-center gap-1 bg-[#070b10] p-1 rounded-lg border border-emerald-500/20">
-  <input type="number" id="bulk-commission-val" placeholder="কমিশন" class="w-16 px-2 py-1 rounded bg-black text-emerald-300 font-bold text-xs outline-none">
-  <button id="bulk-commission-update-btn" class="px-2 py-1 rounded bg-emerald-600/30 text-emerald-200 font-bold text-xs cursor-pointer hover:bg-emerald-600/50">
-    কমিশন আপডেট
-  </button>
-</div>
+            <!-- ম্যানুয়াল বাল্ক কমিশন আপডেট -->
+            <div class="inline-flex items-center gap-1 bg-[#070b10] px-2 py-1 rounded-xl border border-teal-500/35">
+              <span class="text-teal-300 text-[10px]">কমিশন (৳):</span>
+              <input id="bulk-commission-val" type="number" min="0" placeholder="৳" class="w-16 px-2 py-1 rounded bg-black text-teal-300 font-bold text-xs outline-none" />
+              <button id="bulk-commission-update-btn" type="button" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer">✔ কমিশন সেট</button>
+            </div>
             <button id="bulk-delete-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-bold cursor-pointer">🗑️ ডিলিট</button>
           </div>
         </div>
@@ -335,8 +364,8 @@
                 <input id="sync-min-profit-floor" type="number" value="50" min="20" class="w-full px-3 py-2 rounded-xl bg-[#070b10] border border-emerald-500/25 text-white font-bold outline-none" />
               </div>
             </div>
-           
-          <button id="sync-fetch-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold cursor-pointer">🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)</button>
+            <button id="sync-fetch-btn" type="button" class="px-5 py-2.5 rounded-xl brand-btn text-white font-bold cursor-pointer">🔍 প্রোডাক্ট ফেচ করুন (Fetch Preview)</button>
+          </div>
         </div>
 
         <div id="sync-preview-area" class="hidden glass-panel rounded-2xl p-5 space-y-4">
@@ -367,7 +396,8 @@
             <option value="pending">Pending Approval</option>
             <option value="verified">Verified Only</option>
             <option value="unverified">Unverified</option>
-            <option value="blocked">Blocked / Rejected</option>
+            <option value="rejected">Rejected</option>
+            <option value="blocked">Blocked</option>
           </select>
         </div>
         <div id="admin-resellers-list" class="space-y-3"></div>
@@ -390,7 +420,7 @@
     <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-emerald-500/20 pb-3">
         <h3 id="product-modal-title" class="text-lg font-bold text-white">প্রোডাক্ট এডিট করুন</h3>
-        <button onclick="window.closeProductModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+        <button type="button" onclick="window.closeProductModal()" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
       </div>
 
       <form id="product-form" class="space-y-3 text-xs">
@@ -478,7 +508,7 @@
     <div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-emerald-500/20 pb-3">
         <h3 class="text-base font-bold text-white">পার্সেল স্লিপ</h3>
-        <button onclick="document.getElementById('slip-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+        <button type="button" onclick="document.getElementById('slip-modal').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
       </div>
       <div id="printable-slip" class="bg-white text-black p-5 rounded-xl border border-dashed border-slate-400 space-y-3 text-xs">
         <div class="flex items-center justify-between border-b pb-2">
@@ -501,7 +531,7 @@
           <span>তারিখ: <span id="slip-date"></span></span>
         </div>
       </div>
-      <button onclick="window.print()" class="w-full py-2.5 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">🖨️ প্রিন্ট করুন</button>
+      <button type="button" onclick="window.print()" class="w-full py-2.5 rounded-xl brand-btn text-white font-bold text-xs cursor-pointer">🖨️ প্রিন্ট করুন</button>
     </div>
   </div>
 

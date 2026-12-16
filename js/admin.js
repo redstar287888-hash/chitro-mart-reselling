@@ -11,6 +11,10 @@
   let withdrawals = [];
   let resellers = [];
   let fetchedSyncProducts = [];
+  let lastRawFetched = [];
+  let lastSourceUrl = "";
+  let detectedPriceKeys = [];
+  let selectedPriceField = "AUTO";
   let selectedProductIds = new Set();
 
   function escapeHtml(str) {
@@ -93,8 +97,7 @@
     loadSupplierVault();
   }
 
-  // Multi-Supplier Vault & Memory Recall
-  function saveSupplierVault() {
+  function saveSupplierVault(silent = false) {
     const sId = document.getElementById("supplier-vault-select")?.value || "mohasagor";
     const data = {
       preset: document.getElementById("sync-preset")?.value,
@@ -105,10 +108,11 @@
       extraPercent: document.getElementById("sync-extra-percent")?.value,
       minFloor: document.getElementById("sync-min-profit-floor")?.value,
       defaultCat: document.getElementById("sync-default-cat")?.value,
-      pageRange: document.getElementById("sync-page-range")?.value
+      pageRange: document.getElementById("sync-page-range")?.value,
+      priceField: selectedPriceField
     };
     localStorage.setItem(`cmr_supplier_${sId}`, JSON.stringify(data));
-    window.showToast("সাপ্লায়ারের তথ্য ও প্রফিট সেটিংস সেভ হয়েছে!");
+    if (!silent) window.showToast("সাপ্লায়ারের তথ্য ও প্রফিট সেটিংস সেভ হয়েছে!");
   }
 
   function loadSupplierVault() {
@@ -124,6 +128,7 @@
       if (saved.minFloor) document.getElementById("sync-min-profit-floor").value = saved.minFloor;
       if (saved.defaultCat) document.getElementById("sync-default-cat").value = saved.defaultCat;
       if (saved.pageRange) document.getElementById("sync-page-range").value = saved.pageRange;
+      selectedPriceField = saved.priceField || "AUTO";
     } catch (e) { console.warn(e); }
   }
 
@@ -320,7 +325,6 @@
   };
   window.closeProductModal = () => document.getElementById("product-modal").classList.add("hidden");
 
-  // 100% Manual Override Edit Modal
   window.editProduct = function (id) {
     const p = products.find((x) => x.id === id);
     if (!p) return;
@@ -410,7 +414,42 @@
     return "Electronics & Gadgets";
   }
 
-  // Dynamic Scaling: Supplier Retail Price = Your Wholesale Price
+  // Extract all raw numeric price fields sent by the Supplier API
+  function extractRawPriceMap(item) {
+    const map = {};
+    Object.entries(item || {}).forEach(([k, v]) => {
+      if (/price|rate|mrp|cost|amount|discount/i.test(k) && v !== null && v !== "" && !isNaN(Number(v))) {
+        map[k] = Number(v);
+      }
+    });
+    return map;
+  }
+
+  // Smart Retail-First Detection + Manual API Field Override
+  function pickWholesaleFromItem(item) {
+    if (selectedPriceField && selectedPriceField !== "AUTO") {
+      const val = Number(item[selectedPriceField]);
+      if (!isNaN(val) && val > 0) return val;
+    }
+    // Retail / Customer Price fields checked FIRST (before reseller/sale_price!)
+    const candidates = [
+      item.customer_price,
+      item.customer_rate,
+      item.retail_price,
+      item.mrp,
+      item.regular_price,
+      item.sell_price,
+      item.sale_price,
+      item.price,
+      item.reseller_price
+    ];
+    for (const c of candidates) {
+      const n = Number(c);
+      if (!isNaN(n) && n > 0) return n;
+    }
+    return 0;
+  }
+
   function mapAndPriceProducts(rawArr, sourceUrl = "") {
     const commPercent = Number(document.getElementById("sync-comm-percent")?.value || 8);
     const extraPercent = Number(document.getElementById("sync-extra-percent")?.value || 20);
@@ -422,10 +461,16 @@
     const existingSkus = new Set(products.map(p => (p.sku || "").toLowerCase()));
     const existingNames = new Set(products.map(p => (p.name || "").toLowerCase()));
 
+    // Collect all price keys from raw items for the dropdown
+    const keySet = new Set();
+    rawArr.forEach((it) => {
+      Object.keys(extractRawPriceMap(it)).forEach((k) => keySet.add(k));
+    });
+    detectedPriceKeys = Array.from(keySet);
+
     const mapped = rawArr.map((item, idx) => {
-      const supplierRetail = Number(item.customer_price || item.retail_price || item.sale_price || item.regular_price || 0);
-      const supplierCost = Number(item.price || item.reseller_price || item.cost_price || 0);
-      const yourWholesale = supplierRetail > 0 ? supplierRetail : (supplierCost > 0 ? Math.round(supplierCost * 1.5) : 0);
+      const rawPrices = extractRawPriceMap(item);
+      const yourWholesale = pickWholesaleFromItem(item);
 
       const commission = Math.round((yourWholesale * commPercent) / 100);
       const calculatedExtra = Math.round((yourWholesale * extraPercent) / 100);
@@ -440,6 +485,7 @@
 
       return {
         selected: true,
+        rawPrices,
         sku,
         name,
         category: assignedCat,
@@ -471,7 +517,29 @@
 
     document.getElementById("sync-preview-count").textContent = fetchedSyncProducts.length;
     if (summary) {
-      summary.textContent = `ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : chosenCat} (সাপ্লায়ার রিটেইল প্রাইস সরাসরি হোলসেল রেটে বসেছে)`;
+      const opts = [
+        `<option value="AUTO" ${selectedPriceField === "AUTO" ? "selected" : ""}>AUTO (Smart Retail Priority)</option>`,
+        ...detectedPriceKeys.map((k) => `<option value="${escapeHtml(k)}" ${selectedPriceField === k ? "selected" : ""}>API ফিল্ড: ${escapeHtml(k)}</option>`)
+      ].join("");
+
+      summary.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 mt-1">
+          <span>ফিল্টার: ${chosenCat === "ALL" ? "✨ সব ক্যাটাগরি" : escapeHtml(chosenCat)}</span>
+          <span class="text-slate-500">•</span>
+          <label class="text-amber-300 font-semibold">হোলসেল দাম কোনটি নেবেন:</label>
+          <select id="sync-price-field-select" class="px-2.5 py-1 rounded-lg bg-[#070b10] border border-amber-400/50 text-amber-200 font-mono text-[11px] outline-none cursor-pointer">
+            ${opts}
+          </select>
+        </div>
+      `;
+
+      document.getElementById("sync-price-field-select")?.addEventListener("change", (e) => {
+        selectedPriceField = e.target.value;
+        saveSupplierVault(true);
+        fetchedSyncProducts = mapAndPriceProducts(lastRawFetched, lastSourceUrl);
+        renderSyncPreview();
+        window.showToast(`হোলসেল দাম '${selectedPriceField}' অনুযায়ী আপডেট হয়েছে!`);
+      });
     }
 
     if (fetchedSyncProducts.length === 0) {
@@ -481,16 +549,25 @@
     }
 
     area.classList.remove("hidden");
-    list.innerHTML = fetchedSyncProducts.map((p, i) => `
-      <label class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex items-center gap-3 cursor-pointer">
-        <input type="checkbox" data-sync-idx="${i}" ${p.selected ? "checked" : ""} class="sync-item-cb accent-emerald-500" />
-        <img src="${escapeHtml(p.image_url)}" class="w-10 h-10 rounded-lg object-contain bg-[#070b10] p-0.5" />
-        <div class="flex-1 min-w-0">
+    list.innerHTML = fetchedSyncProducts.map((p, i) => {
+      const rawTags = Object.entries(p.rawPrices || {})
+        .map(([k, v]) => `<span class="px-1.5 py-0.5 rounded bg-black/50 border border-white/10 font-mono text-[10px] ${k === selectedPriceField ? "text-amber-300 border-amber-400/50" : "text-slate-300"}">${escapeHtml(k)}: ৳${v}</span>`)
+        .join(" ");
+
+      return `
+      <label class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" data-sync-idx="${i}" ${p.selected ? "checked" : ""} class="sync-item-cb accent-emerald-500 mt-1" />
+        <img src="${escapeHtml(p.image_url)}" class="w-11 h-11 rounded-lg object-contain bg-[#070b10] p-0.5 shrink-0" />
+        <div class="flex-1 min-w-0 space-y-1">
           <p class="font-bold text-white truncate">${escapeHtml(p.name)} <span class="text-emerald-400 text-[10px] ml-1">[${escapeHtml(p.category)}]</span></p>
           <p class="text-[11px] text-slate-400">SKU: ${escapeHtml(p.sku)} • 📷 ${p.images.length} ছবি • হোলসেল: <strong class="text-white">৳${p.reseller_price}</strong> • কাস্টমার সেল: <strong class="text-emerald-400">৳${p.suggested_price}</strong> (কমিশন: +৳${p.commission})</p>
+          <div class="flex flex-wrap items-center gap-1 pt-0.5">
+            <span class="text-[10px] text-amber-300">🔍 API দাম:</span> ${rawTags || '<span class="text-[10px] text-slate-500">N/A</span>'}
+          </div>
         </div>
       </label>
-    `).join("");
+    `;
+    }).join("");
 
     list.querySelectorAll(".sync-item-cb").forEach((cb) => {
       cb.addEventListener("change", () => { fetchedSyncProducts[cb.getAttribute("data-sync-idx")].selected = cb.checked; });
@@ -505,15 +582,15 @@
     const k2 = document.getElementById("sync-key-2").value.trim();
 
     if (!url) { window.showToast("API URL দিন!", "error"); return; }
-    saveSupplierVault();
+    saveSupplierVault(true);
 
     const btn = document.getElementById("sync-fetch-btn");
     btn.textContent = "⏳ ফেচ হচ্ছে..."; btn.disabled = true;
 
     try {
       let allFetchedRaw = [];
-      const pagesToFetch = pageRange.includes("-") 
-        ? Array.from({length: Number(pageRange.split("-")[1]) - Number(pageRange.split("-")[0]) + 1}, (_, i) => i + Number(pageRange.split("-")[0]))
+      const pagesToFetch = pageRange.includes("-")
+        ? Array.from({ length: Number(pageRange.split("-")[1]) - Number(pageRange.split("-")[0]) + 1 }, (_, i) => i + Number(pageRange.split("-")[0]))
         : [Number(pageRange)];
 
       for (const pg of pagesToFetch) {
@@ -533,6 +610,8 @@
         if (arr.length > 0) allFetchedRaw.push(...arr);
       }
 
+      lastRawFetched = allFetchedRaw;
+      lastSourceUrl = url;
       fetchedSyncProducts = mapAndPriceProducts(allFetchedRaw, url);
       renderSyncPreview();
       if (fetchedSyncProducts.length > 0) {
@@ -627,7 +706,7 @@
 
     document.getElementById("admin-product-search")?.addEventListener("input", renderProducts);
     document.getElementById("supplier-vault-select")?.addEventListener("change", loadSupplierVault);
-    document.getElementById("save-supplier-vault-btn")?.addEventListener("click", saveSupplierVault);
+    document.getElementById("save-supplier-vault-btn")?.addEventListener("click", () => saveSupplierVault(false));
 
     document.getElementById("prod-select-all")?.addEventListener("change", (e) => {
       if (e.target.checked) products.forEach((p) => selectedProductIds.add(String(p.id)));
@@ -638,12 +717,23 @@
     document.getElementById("bulk-instock-btn")?.addEventListener("click", () => bulkUpdateStock(20));
     document.getElementById("bulk-stockout-btn")?.addEventListener("click", () => bulkUpdateStock(0));
 
-    // Bulk Profit +/- Adjustment with Absolute Floor Protection
+    document.getElementById("bulk-cat-btn")?.addEventListener("click", async () => {
+      const ids = Array.from(selectedProductIds).map(Number);
+      const newCat = document.getElementById("bulk-cat-select").value;
+      if (ids.length === 0) return;
+      const sb = getSupabase();
+      if (sb) { const { error } = await sb.from("products").update({ category: newCat }).in("id", ids); if (error) { window.showToast(error.message, "error"); return; } }
+      products.forEach((p) => { if (selectedProductIds.has(String(p.id))) p.category = newCat; });
+      selectedProductIds.clear();
+      window.showToast(`${ids.length}টি প্রোডাক্ট '${newCat}' ক্যাটাগরিতে নেওয়া হয়েছে!`);
+      renderProducts();
+    });
+
     document.getElementById("bulk-profit-adjust-btn")?.addEventListener("click", async () => {
       const ids = Array.from(selectedProductIds).map(Number);
       const adjustVal = Number(document.getElementById("bulk-profit-val").value || 0);
       if (ids.length === 0) { window.showToast("কমপক্ষে ১টি প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
-      
+
       const sb = getSupabase();
       let updatedCount = 0;
 
@@ -652,19 +742,16 @@
         if (p) {
           const wholesale = Number(p.reseller_price || 0);
           const currentSuggested = Number(p.suggested_price || Math.round(wholesale * 1.35));
-          // Floor Protection: suggested price can never go below wholesale price!
           const newSuggested = Math.max(wholesale, currentSuggested + adjustVal);
-          
-          if (sb) {
-            await sb.from("products").update({ suggested_price: newSuggested }).eq("id", id);
-          }
+
+          if (sb) await sb.from("products").update({ suggested_price: newSuggested }).eq("id", id);
           p.suggested_price = newSuggested;
           updatedCount++;
         }
       }
 
       selectedProductIds.clear();
-      window.showToast(`${updatedCount}টি প্রোডাক্টের বিক্রয়মূল্য সফলভাবে আপডেট হয়েছে!`);
+      window.showToast(`${updatedCount}টি প্রোডাক্টের বিক্রয়মূল্য আপডেট হয়েছে!`);
       renderProducts();
     });
 
@@ -680,7 +767,6 @@
       renderProducts(); renderOverview();
     });
 
-    // 100% Manual Save / Override
     document.getElementById("product-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const idVal = document.getElementById("prod-id").value;
@@ -734,11 +820,11 @@
       if (e.target.value === "mohasagor") urlInput.value = "https://mohasagor.com/api/reseller/product";
       else if (e.target.value === "woocommerce") urlInput.value = "https://example.com/wp-json/wc/v3/products";
       else urlInput.value = "";
-      saveSupplierVault();
+      saveSupplierVault(true);
     });
 
-    ["sync-url", "sync-key-1", "sync-key-2", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range"].forEach(id => {
-      document.getElementById(id)?.addEventListener("change", saveSupplierVault);
+    ["sync-url", "sync-key-1", "sync-key-2", "sync-comm-percent", "sync-extra-percent", "sync-min-profit-floor", "sync-default-cat", "sync-page-range"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", () => saveSupplierVault(true));
     });
 
     document.getElementById("sync-fetch-btn")?.addEventListener("click", fetchFromSupplierAPI);
@@ -748,7 +834,10 @@
     });
 
     document.getElementById("sync-import-btn")?.addEventListener("click", async () => {
-      const toImport = fetchedSyncProducts.filter((p) => p.selected && p.image_url).map(({ selected, ...dbFields }) => dbFields);
+      const toImport = fetchedSyncProducts
+        .filter((p) => p.selected && p.image_url)
+        .map(({ selected, rawPrices, ...dbFields }) => dbFields);
+
       if (toImport.length === 0) { window.showToast("কমপক্ষে ১টি বৈধ প্রোডাক্ট সিলেক্ট করুন!", "error"); return; }
       const sb = getSupabase();
       if (!sb) { window.showToast("Supabase কানেক্ট নেই!", "error"); return; }

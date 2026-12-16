@@ -65,13 +65,13 @@
       badge.textContent = "✅ Verified";
       badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
       banner.className = "rounded-2xl p-3.5 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 flex items-center justify-between text-xs";
-      banner.innerHTML = `<span>✅ আপনার অ্যাকাউন্ট ভেরিফাইড! আপনি মেইন শপ থেকে অর্ডার ও টাকা উইথড্র করতে পারবেন।</span>`;
+      banner.innerHTML = `<span>✅ আপনার অ্যাকাউন্ট ভেরিফাইড! ডেলিভারি সম্পন্ন অর্ডারের লাভ সরাসরি ওয়ালেটে যুক্ত হবে এবং উইথড্র করতে পারবেন।</span>`;
       if (submitBtn) submitBtn.textContent = "💾 প্রোফাইল তথ্য আপডেট করুন";
     } else if (status === "pending") {
       badge.textContent = "⏳ Pending Approval";
       badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40";
       banner.className = "rounded-2xl p-4 bg-amber-950/40 border border-amber-500/40 text-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs";
-      banner.innerHTML = `<span>⏳ আপনার ভেরিফিকেশন রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন কনফার্ম করলেই অর্ডার করতে পারবেন।</span><button onclick="window.switchDashTab('profile')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold">তথ্য দেখুন</button>`;
+      banner.innerHTML = `<span>⏳ আপনার ভেরিফিকেশন রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন অনুমোদন করলেই অর্ডার ও উইথড্র সক্রিয় হবে।</span><button onclick="window.switchDashTab('profile')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold">তথ্য দেখুন</button>`;
       if (submitBtn) submitBtn.textContent = "⏳ পুনরায় আপডেট করুন (Pending)";
     } else if (status === "blocked" || status === "rejected") {
       badge.textContent = "❌ " + status.toUpperCase();
@@ -105,6 +105,7 @@
     }
   }
 
+  // Live Wallet & Order Balance Engine
   async function loadDashboardData(sb) {
     const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
     currentProfile = prof || {};
@@ -127,7 +128,6 @@
 
     renderVerificationStatus(status);
 
-    // If unverified, auto-highlight profile tab if URL requests or first time
     if (status === "unverified" && window.location.search.includes("verify=1")) {
       window.switchDashTab("profile");
     }
@@ -138,8 +138,12 @@
     const { data: wds } = await sb.from("withdrawals").select("*").eq("reseller_id", currentUser.id).order("created_at", { ascending: false });
     userWithdrawals = wds || [];
 
+    // Real-time Wallet Calculation:
+    // Only 'delivered' orders add profit to wallet!
     const deliveredOrds = userOrders.filter((o) => o.status === "delivered");
     const totalEarned = deliveredOrds.reduce((s, o) => s + Number(o.profit || 0), 0);
+
+    // Any withdrawal request that is pending or paid deducts from available balance
     const totalWithdrawn = userWithdrawals.filter((w) => w.status !== "rejected").reduce((s, w) => s + Number(w.amount || 0), 0);
     availableBalance = Math.max(0, totalEarned - totalWithdrawn);
 
@@ -156,11 +160,13 @@
   function renderMyOrders() {
     const el = document.getElementById("dash-orders-list");
     if (userOrders.length === 0) {
-      el.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-slate-400">আপনি এখনো কোনো অর্ডার সাবমিট করেননি।</div>`;
+      el.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-slate-400">আপনি এখনো কোনো অর্ডার সাবমিট করেননি। মেইন শপ থেকে প্রোডাক্ট নিয়ে মার্কেটিং শুরু করুন!</div>`;
       return;
     }
-    el.innerHTML = userOrders.map((o) => `
-      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    el.innerHTML = userOrders.map((o) => {
+      const isDelivered = o.status === "delivered";
+      return `
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
           <span class="font-mono font-bold text-emerald-300">${escapeHtml(o.order_code)}</span>
           <span class="text-slate-500 mx-1">•</span>
@@ -168,31 +174,48 @@
           <p class="text-slate-400 mt-1">কাস্টমার: ${escapeHtml(o.customer_name)} (${escapeHtml(o.customer_phone)})</p>
         </div>
         <div class="text-right">
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${(o.status || "pending").toUpperCase()}</span>
-          <p class="text-emerald-400 font-bold mt-1">লাভ: +${cfg.CURRENCY}${o.profit || 0}</p>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+            isDelivered ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+          }">
+            ${(o.status || "pending").toUpperCase()}
+          </span>
+          <p class="font-bold mt-1 ${isDelivered ? "text-emerald-400" : "text-slate-300"}">
+            ${isDelivered ? "✅ ওয়ালেটে যোগ: +" : "⏳ সম্ভাব্য লাভ: +"}${cfg.CURRENCY}${o.profit || 0}
+          </p>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
   }
 
   function renderMyWithdrawals() {
     const el = document.getElementById("dash-withdrawals-list");
     if (userWithdrawals.length === 0) {
-      el.innerHTML = `<p class="text-slate-400 py-4 text-center">কোনো উত্তোলনের তথ্য নেই।</p>`;
+      el.innerHTML = `<p class="text-slate-400 py-4 text-center">কোনো উত্তোলনের রেকর্ড নেই।</p>`;
       return;
     }
-    el.innerHTML = userWithdrawals.map((w) => `
-      <div class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex justify-between items-center">
+    el.innerHTML = userWithdrawals.map((w) => {
+      const isPaid = w.status === "paid";
+      const isPending = w.status === "pending";
+      return `
+      <div class="p-3 rounded-xl bg-white/5 border border-emerald-500/15 flex justify-between items-center text-xs">
         <div>
-          <strong class="text-white">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</strong>
-          <p class="text-[11px] text-slate-400">${new Date(w.created_at).toLocaleDateString()} ${w.admin_note ? "• " + escapeHtml(w.admin_note) : ""}</p>
+          <div class="flex items-center gap-2">
+            <strong class="text-white">${escapeHtml(w.method)}: ${escapeHtml(w.account_number)}</strong>
+            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${
+              isPaid ? "bg-emerald-500/20 text-emerald-300" : (isPending ? "bg-amber-500/20 text-amber-300" : "bg-red-500/20 text-red-300")
+            }">
+              ${escapeHtml(w.status).toUpperCase()}
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">${new Date(w.created_at).toLocaleDateString()} ${w.admin_note ? "• " + escapeHtml(w.admin_note) : ""}</p>
         </div>
         <div class="text-right">
-          <strong class="text-emerald-400">${cfg.CURRENCY}${w.amount}</strong>
-          <span class="block text-[10px] uppercase text-slate-300">${escapeHtml(w.status)}</span>
+          <strong class="text-emerald-400 text-sm">${cfg.CURRENCY}${w.amount}</strong>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
   }
 
   function initDashboard() {
@@ -262,7 +285,6 @@
       checkSession();
     });
 
-    // Profile Verification Submit
     document.getElementById("profile-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const phone = document.getElementById("prof-phone").value.trim();
@@ -291,11 +313,11 @@
       const { error } = await sb.from("profiles").upsert([payload]);
       if (error) { showToast("সেভ করতে সমস্যা: " + error.message, "error"); return; }
 
-      showToast(nextStatus === "verified" ? "প্রোফাইল আপডেট হয়েছে!" : "ভেরিফিকেশন রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিনের অনুমোদনের অপেক্ষা করুন।");
+      showToast(nextStatus === "verified" ? "প্রোফাইল আপডেট হয়েছে!" : "ভেরিফিকেশন রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন অনুমোদনের অপেক্ষা করুন।");
       loadDashboardData(sb);
     });
 
-    // Withdraw Request (Verified Only)
+    // Submit Withdrawal Request
     document.getElementById("withdraw-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (currentProfile?.verification_status !== "verified") {
@@ -303,18 +325,35 @@
         window.switchDashTab("profile");
         return;
       }
+
       const amount = Number(document.getElementById("wd-amount").value);
-      if (amount > availableBalance) { showToast("আপনার ব্যালেন্স পর্যাপ্ত নয়!", "error"); return; }
+      if (amount < 50) {
+        showToast("সর্বনিম্ন উত্তোলনের পরিমাণ ৫০ টাকা!", "error");
+        return;
+      }
+      if (amount > availableBalance) {
+        showToast(`আপনার বর্তমান উইথড্রযোগ্য ব্যালেন্স ${cfg.CURRENCY}${availableBalance}! পর্যাপ্ত ব্যালেন্স নেই।`, "error");
+        return;
+      }
+
+      const payNumber = document.getElementById("wd-number").value.trim();
+      if (!BD_PHONE_REGEX.test(payNumber)) {
+        showToast("সঠিক ১১ ডিজিটের বিকাশ/নগদ নম্বর দিন!", "error");
+        return;
+      }
+
       const sb = getSupabase();
       const { error } = await sb.from("withdrawals").insert([{
         reseller_id: currentUser.id,
         amount,
         method: document.getElementById("wd-method").value,
-        account_number: document.getElementById("wd-number").value.trim(),
+        account_number: payNumber,
         status: "pending"
       }]);
-      if (error) { showToast("সমস্যা হয়েছে: " + error.message, "error"); return; }
-      showToast("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে!");
+
+      if (error) { showToast("উইথড্র রিকোয়েস্ট ব্যর্থ: " + error.message, "error"); return; }
+
+      showToast("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন যাচাই করে পেমেন্ট পাঠিয়ে দেবে।");
       document.getElementById("withdraw-form").reset();
       loadDashboardData(sb);
     });

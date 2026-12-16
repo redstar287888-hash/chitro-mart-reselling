@@ -296,8 +296,11 @@
             <div>
               <span class="text-[10px] text-slate-400 block">প্রফিট শেয়ারিং</span>
               <p class="text-white">রিসেলার: <strong>${escapeHtml(o.reseller_name)}</strong></p>
-              <p class="text-emerald-400 font-bold">রিসেলার লাভ: +${cfg.CURRENCY}${o.profit}</p>
-              <p class="text-amber-300 font-black mt-0.5">💰 আপনার নিট লাভ: +${cfg.CURRENCY}${adminNet}</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <p class="text-slate-300">${escapeHtml(o.reseller_phone)}</p>
+                  <a href="https://wa.me/88${(o.reseller_phone || '').replace(/^0+/, '')}" target="_blank" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold text-[10px] hover:bg-emerald-500/40 transition">💬 WhatsApp</a>
+                </div>
+                <p class="text-emerald-400 font-bold mt-1">লাভ: +${cfg.CURRENCY}${o.profit}</p>
             </div>
           </div>
           <div class="flex flex-wrap justify-end gap-1.5 pt-2 border-t border-emerald-500/15">
